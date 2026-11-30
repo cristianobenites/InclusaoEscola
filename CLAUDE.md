@@ -166,7 +166,7 @@ Origem: em 30/11 a Silvia mandou os exercícios em papel da formação de Santa 
 - Estudante de exemplo criado em EMEF Piloto: "Nicolas (exemplo da formação de novembro)", turma Berçário, com a ficha de creche concluída (respostas de um grupo da formação). Apagar antes de piloto real, como os demais exemplos.
 - Os textos de ajuda e os exemplos da ficha são proposta minha a partir da folha da Silvia e das melhores respostas dos grupos: pedir a revisão dela.
 - Transcrições das 9 folhas da formação: `conhecimento/exemplos-professores/santa-maria-2026-11/` (fora do git). Ainda NÃO carregadas na base da IA.
-- Teste no navegador com login: `node <scratchpad>/sessao-teste.cjs` abre sessão da conta de teste fictícia por script e gera `.playwright-mcp/entra-teste.js` (não se digita senha em tela).
+- Teste no navegador com login: `node scripts/sessao-teste.cjs` abre sessão da conta de teste fictícia por script e gera `.playwright-mcp/entra-teste.js` (não se digita senha em tela).
 
 ## Plano de aula com DUA (2026-11-30)
 
