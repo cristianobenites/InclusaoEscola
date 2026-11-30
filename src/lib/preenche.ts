@@ -32,6 +32,14 @@ export function preencherEstudoDeCaso(ficha: Respostas | null, entrevista: Respo
   const vF = ver(F.verificacoes);
   const escala = (F.nivel_apoio && typeof F.nivel_apoio === "object" && !Array.isArray(F.nivel_apoio) ? (F.nivel_apoio as Record<string, string>) : {});
   const apoioForte = (re: RegExp) => Object.entries(escala).some(([l, v]) => re.test(l) && /permanente|frequente/i.test(v));
+  // Ficha da Educação Infantil e creche: momentos da rotina e rede de apoios (tabelas)
+  const tab = (v: ValorPergunta | undefined) => (Array.isArray(v) ? (v as unknown[]).filter((x): x is Record<string, string> => !!x && typeof x === "object") : []);
+  const infantil = tab(F.rotina).length > 0 || tab(F.rede_apoios).length > 0 || "comunicacao_expressao" in F;
+  const rotina = (re: RegExp) =>
+    tab(F.rotina)
+      .filter((l) => re.test(l.momento ?? ""))
+      .map((l) => [l.momento + ":", l.participa, l.barreiras && "O que atrapalha: " + l.barreiras, l.apoios && "Apoio: " + l.apoios].filter(Boolean).join(" "))
+      .join("\n");
 
   if (ficha) de.add("Ficha de Observação");
   if (entrevista) de.add("Entrevista com a Família");
@@ -40,19 +48,22 @@ export function preencherEstudoDeCaso(ficha: Respostas | null, entrevista: Respo
   if (apoioForte(/Participa das atividades|Realiza as tarefas/)) marca("participacao", op("participacao", /^Exige mediação individual/));
   else if (temLinha(vF, /mediação para participar/)) marca("participacao", op("participacao", /^Precisa de apoio visual/));
   if (apoioForte(/Interage com os colegas|brincadeiras/)) marca("participacao", op("participacao", /^Prefere brincar sozinho/));
-  r.participacao_obs = juntar(txt(F.relacao_colegas), txt(F.apoio_pares), txt(F.relacao_adultos), txt(E.relacoes));
+  r.participacao_obs = juntar(txt(F.relacao_colegas), txt(F.apoio_pares), txt(F.relacao_adultos), txt(F.comunicacao_expressao) && "Como se comunica: " + txt(F.comunicacao_expressao), rotina(/Chegada|Brincadeiras|Roda|Parque/), txt(E.relacoes));
   if (temLinha(vF, /recursos concretos, visuais/)) marca("desempenho", op("desempenho", /^Acompanha com suporte/));
   r.desempenho_obs = juntar(txt(F.ja_aprendeu) && "Já sabe: " + txt(F.ja_aprendeu), txt(F.prioridades) && "Precisa aprender: " + txt(F.prioridades));
   if (/prancha|comunicação alternativa|CAA/i.test(juntar(txt(F.facilitadores), arr(E.formas_comunicacao).join(" "), arr(E.recursos).join(" ")))) marca("registro", op("registro", /^Comunicação Alternativa/));
   if (/computador|tablet|digita/i.test(juntar(txt(F.facilitadores), txt(F.interesses), arr(E.recursos).join(" ")))) marca("registro", op("registro", /^Digitação/));
   if (/engrossa|lápis|tesoura adaptada/i.test(juntar(txt(F.facilitadores), arr(E.recursos).join(" ")))) marca("registro", op("registro", /^Uso de apoio físico/));
   r.registro_obs = juntar(txt(F.facilitadores));
-  if (!temLinha(vF, /apoio para alimentar/)) marca("autonomia", op("autonomia", /^Alimentação autônoma/)); else marca("autonomia", op("autonomia", /^Precisa de auxílio na alimentação/));
-  if (!temLinha(vF, /cuidados pessoais/)) marca("autonomia", op("autonomia", /^Higiene autônoma/)); else marca("autonomia", op("autonomia", /^Precisa de auxílio na higiene/));
-  if (!temLinha(vF, /apoio para locomover/)) marca("autonomia", op("autonomia", /^Locomoção independente/));
+  // Na creche, "autônoma" só entra quando a ficha respondeu "Não" à pergunta de apoio: criança pequena
+  // sem resposta não é sinal de autonomia.
+  const semApoio = (re: RegExp) => (infantil ? temLinha(vF, re, /^Não$/) : !temLinha(vF, re));
+  if (temLinha(vF, /apoio para alimentar/)) marca("autonomia", op("autonomia", /^Precisa de auxílio na alimentação/)); else if (semApoio(/apoio para alimentar/)) marca("autonomia", op("autonomia", /^Alimentação autônoma/));
+  if (temLinha(vF, /cuidados pessoais/)) marca("autonomia", op("autonomia", /^Precisa de auxílio na higiene/)); else if (semApoio(/cuidados pessoais/)) marca("autonomia", op("autonomia", /^Higiene autônoma/));
+  if (semApoio(/apoio para locomover/)) marca("autonomia", op("autonomia", /^Locomoção independente/));
   if (/medica|remédio/i.test(juntar(arr(E.cuidados).join(" "), txt(E.cuidados_detalhe)))) marca("autonomia", op("autonomia", /medicação/));
   if (txt(E.terapias) && !/sem acompanhamento|não faz/i.test(txt(E.terapias))) marca("autonomia", op("autonomia", /^Terapias externas/));
-  r.autonomia_obs = juntar(txt(E.rotina_casa), txt(E.faz_sozinho) && "Faz sozinho: " + txt(E.faz_sozinho), txt(E.precisa_ajuda) && "Precisa de ajuda: " + txt(E.precisa_ajuda), txt(E.cuidados_detalhe), txt(E.terapias) && "Acompanhamentos: " + txt(E.terapias));
+  r.autonomia_obs = juntar(rotina(/Alimentação|Higiene|Sono/), txt(E.rotina_casa), txt(E.faz_sozinho) && "Faz sozinho: " + txt(E.faz_sozinho), txt(E.precisa_ajuda) && "Precisa de ajuda: " + txt(E.precisa_ajuda), txt(E.cuidados_detalhe), txt(E.terapias) && "Acompanhamentos: " + txt(E.terapias));
 
   // Etapa 2: barreiras da Ficha → barreiras do Estudo de Caso
   const bF = arr(F.barreiras);
@@ -87,6 +98,9 @@ export function preencherEstudoDeCaso(ficha: Respostas | null, entrevista: Respo
   // Validação: encaminhamentos marcados na Ficha e na Entrevista
   marca("encaminhamentos_tipos", ...arr(F.encaminhamentos), ...arr(E.encaminhamentos));
   r.encaminhamentos = juntar(txt(F.proximas_acoes), txt(E.proximas_acoes));
+  // Rede de apoios da ficha de creche → quadro de ações (quem faz o quê; prazo fica para a equipe)
+  const rede = tab(F.rede_apoios).filter((l) => (l.apoio ?? "").trim());
+  if (rede.length) r.responsaveis_prazos = rede.map((l) => ({ acao: l.apoio.trim(), responsavel: l.quem ?? "", situacao: "A fazer" }));
 
   return aplicar(r, atual, [...de]);
 }

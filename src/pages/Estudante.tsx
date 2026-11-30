@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ClipboardList, MessageCircleHeart, Plus, FileCheck2, PencilLine, FolderSearch, FileSignature } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { Estudante as TEstudante, Resposta } from "@/lib/tipos";
-import { FORMULARIOS } from "@/formularios";
+import { DOCUMENTOS_DO_ESTUDANTE, FICHA, FICHA_INFANTIL, acharFormulario, ehFicha } from "@/formularios";
 import SinteseIA from "@/components/SinteseIA";
 import EquipeEstudante from "@/components/EquipeEstudante";
 import Aviso from "@/components/Aviso";
@@ -30,21 +30,31 @@ const ROTULO_NOVO: Record<string, string> = {
   "documento-unificado": "Novo plano",
 };
 
+// Qual ficha de observação oferecer primeiro: a da Educação Infantil e creche para crianças de até 5 anos
+// (ou, sem data de nascimento, quando a turma ou a escola indicam creche ou pré-escola).
+function fichaIndicada(e: TEstudante & { escolas?: { nome: string } | null }): string {
+  const nasc = e.estudantes_identidade?.data_nascimento;
+  if (nasc) return (Date.now() - new Date(nasc).getTime()) / (365.25 * 864e5) < 6 ? FICHA_INFANTIL : FICHA;
+  const texto = [e.turmas?.nome, e.ano_turma, e.escolas?.nome].filter(Boolean).join(" ").toLowerCase();
+  return /creche|ber[cç][aá]rio|maternal|infantil|pr[eé][- ]?escola|\bpr[eé]\b|jardim|cmei|emei/.test(texto) ? FICHA_INFANTIL : FICHA;
+}
+
 export default function Estudante() {
   const { id } = useParams();
   const [aviso, setAviso] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const [fichaEscolhida, setFichaEscolhida] = useState<string | null>(null);
 
   const estudante = useQuery({
     queryKey: ["estudante", id],
     queryFn: async () => {
       const { data, error } = await supabase
         .from("estudantes")
-        .select("*, estudantes_identidade(nome, data_nascimento, responsavel_nome), turmas(nome)")
+        .select("*, estudantes_identidade(nome, data_nascimento, responsavel_nome), turmas(nome), escolas(nome)")
         .eq("id", id!)
         .single();
       if (error) throw error;
-      return data as TEstudante;
+      return data as TEstudante & { escolas?: { nome: string } | null };
     },
   });
 
@@ -68,6 +78,9 @@ export default function Estudante() {
   if (estudante.isLoading) return <p className="text-sm text-tinta-fraca">Carregando…</p>;
   if (!estudante.data) return <p className="text-sm text-erro">Estudante não encontrado.</p>;
   const e = estudante.data;
+  // Ficha de Observação: a variante já usada com este estudante vem primeiro; senão, a indicada pela idade
+  const fichaUsada = (respostas.data ?? []).find((r) => ehFicha(r.formulario_id))?.formulario_id;
+  const fichaAtiva = fichaEscolhida ?? fichaUsada ?? fichaIndicada(e);
 
   return (
     <div>
@@ -90,21 +103,32 @@ export default function Estudante() {
       <EquipeEstudante estudanteId={e.id} aoErro={setAviso} aoOk={setToast} />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {FORMULARIOS.map((f) => {
-          const Icone = ICONE[f.id] ?? ClipboardList;
-          const doForm = (respostas.data ?? []).filter((r) => r.formulario_id === f.id);
+        {DOCUMENTOS_DO_ESTUDANTE.map((doc) => {
+          const daFicha = doc === FICHA;
+          const f = acharFormulario(daFicha ? fichaAtiva : doc)!;
+          const Icone = ICONE[doc] ?? ClipboardList;
+          const doForm = (respostas.data ?? []).filter((r) => (daFicha ? ehFicha(r.formulario_id) : r.formulario_id === doc));
           return (
-            <section key={f.id} className="card p-5 sm:p-6">
+            <section key={doc} className="card p-5 sm:p-6">
               <div className="flex items-start gap-3">
-                <span className={`grid place-items-center w-10 h-10 rounded-2xl shrink-0 ${COR_ICONE[f.id] ?? "bg-marca-suave text-marca"}`}>
+                <span className={`grid place-items-center w-10 h-10 rounded-2xl shrink-0 ${COR_ICONE[doc] ?? "bg-marca-suave text-marca"}`}>
                   <Icone size={20} />
                 </span>
                 <div className="min-w-0 flex-1">
                   <h2 className="text-base sm:text-lg leading-tight">{f.titulo}</h2>
                   <p className="text-xs text-tinta-fraca mt-0.5">versão {f.versao}</p>
+                  {daFicha && (
+                    <button
+                      type="button"
+                      className="mt-1 text-xs text-marca hover:underline text-left"
+                      onClick={() => setFichaEscolhida(fichaAtiva === FICHA_INFANTIL ? FICHA : FICHA_INFANTIL)}
+                    >
+                      {fichaAtiva === FICHA_INFANTIL ? "Usar a ficha do Ensino Fundamental" : "Usar a ficha da Educação Infantil e creche"}
+                    </button>
+                  )}
                 </div>
                 <Link to={`/estudantes/${e.id}/preencher/${f.id}`} className="btn-primario !py-2 shrink-0">
-                  <Plus size={16} /> <span className="hidden sm:inline">{ROTULO_NOVO[f.id] ?? "Novo"}</span>
+                  <Plus size={16} /> <span className="hidden sm:inline">{ROTULO_NOVO[doc] ?? "Novo"}</span>
                 </Link>
               </div>
               <ul className="mt-4 divide-y divide-papel-borda">
@@ -120,12 +144,13 @@ export default function Estudante() {
                       <div className="text-sm font-medium">
                         {r.status === "concluido" ? "Concluído" : "Rascunho"}
                         <span className="text-tinta-fraca font-normal"> · {formatarDataHora(r.atualizado_em)}</span>
+                        {r.formulario_id === FICHA_INFANTIL && <span className="chip bg-marca-fundo text-marca ml-2">Educação Infantil</span>}
                       </div>
                       <div className="text-xs text-tinta-fraca">
                         {resumoResposta(r)}
                       </div>
                     </div>
-                    <Link to={`/estudantes/${e.id}/preencher/${f.id}/${r.id}`} className="btn-secundario !py-1.5 text-xs">
+                    <Link to={`/estudantes/${e.id}/preencher/${r.formulario_id}/${r.id}`} className="btn-secundario !py-1.5 text-xs">
                       {r.status === "concluido" ? "Ver" : "Continuar"}
                     </Link>
                   </li>

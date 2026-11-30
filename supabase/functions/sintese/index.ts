@@ -35,8 +35,9 @@ Deno.serve(async (req) => {
 
     const { data: resps, error } = await sb.from("respostas").select("*").eq("estudante_id", estudante_id).eq("status", "concluido").order("atualizado_em", { ascending: false });
     if (error) return json({ erro: error.message }, 500);
-    const ultima = (id: string) => (resps ?? []).find((r) => r.formulario_id === id);
-    const ficha = ultima("ficha-observacao"), entrevista = ultima("entrevista-familia"), estudo = ultima("estudo-de-caso");
+    // a Ficha de Observação tem duas variantes (a comum e a da Educação Infantil e creche): vale a mais recente
+    const ultima = (...ids: string[]) => (resps ?? []).find((r) => ids.includes(r.formulario_id));
+    const ficha = ultima("ficha-observacao", "ficha-observacao-infantil"), entrevista = ultima("entrevista-familia"), estudo = ultima("estudo-de-caso");
     if (!ficha || !entrevista) return json({ erro: "É preciso concluir a Ficha de Observação e a Entrevista com a Família antes." }, 400);
 
     const { data: ident } = await sb.from("estudantes_identidade").select("nome").eq("estudante_id", estudante_id).maybeSingle();

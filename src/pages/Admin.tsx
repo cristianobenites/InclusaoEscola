@@ -900,6 +900,7 @@ function AtividadeLinha({
 
 const NOME_FORMULARIO: Record<string, string> = {
   "ficha-observacao": "Ficha de Observação",
+  "ficha-observacao-infantil": "Ficha de Observação (Educação Infantil e creche)",
   "entrevista-familia": "Conversa com a Família",
   "estudo-de-caso": "Estudo de Caso",
   "documento-unificado": "Documento Unificado (PAEE e PEI)",

@@ -45,8 +45,9 @@ export async function sugerirEstudoDeCaso(sb: any, quemId: string, corpo: { estu
   const estudante_id = corpo.estudante_id;
   const { data: resps, error } = await sb.from("respostas").select("*").eq("estudante_id", estudante_id).eq("status", "concluido").order("atualizado_em", { ascending: false });
   if (error) return { erro: error.message };
-  const ultima = (id: string) => (resps ?? []).find((r: { formulario_id: string }) => r.formulario_id === id);
-  const ficha = ultima("ficha-observacao"), entrevista = ultima("entrevista-familia");
+  // a Ficha de Observação tem duas variantes (a comum e a da Educação Infantil e creche): vale a mais recente
+  const ultima = (...ids: string[]) => (resps ?? []).find((r: { formulario_id: string }) => ids.includes(r.formulario_id));
+  const ficha = ultima("ficha-observacao", "ficha-observacao-infantil"), entrevista = ultima("entrevista-familia");
   if (!ficha && !entrevista) return { erro: "Conclua a Ficha de Observação ou a Entrevista com a Família para gerar as sugestões." };
 
   const { data: ident } = await sb.from("estudantes_identidade").select("nome").eq("estudante_id", estudante_id).maybeSingle();
@@ -72,6 +73,7 @@ export async function sugerirEstudoDeCaso(sb: any, quemId: string, corpo: { estu
     txt(F.prioridades).slice(0, 220),
     txt(E.precisa_ajuda).slice(0, 220),
     arr(F.barreiras).join(" ").slice(0, 220),
+    Array.isArray(F.rotina) ? "educação infantil creche rotina participação da criança brincadeiras alimentação" : "",
   ].filter((t) => t.length >= 12);
   const mapa = new Map<number, Trecho>();
   for (const t of temas) {
@@ -252,8 +254,9 @@ export async function regerarCampo(sb: any, quemId: string, corpo: { sugestao_id
   if (!chave) return { erro: "A IA não está disponível para gerar outra sugestão." };
 
   const { data: resps } = await sb.from("respostas").select("*").eq("estudante_id", linha.estudante_id).eq("status", "concluido").order("atualizado_em", { ascending: false });
-  const ultima = (id: string) => (resps ?? []).find((r: { formulario_id: string }) => r.formulario_id === id);
-  const ficha = ultima("ficha-observacao"), entrevista = ultima("entrevista-familia");
+  // a Ficha de Observação tem duas variantes (a comum e a da Educação Infantil e creche): vale a mais recente
+  const ultima = (...ids: string[]) => (resps ?? []).find((r: { formulario_id: string }) => ids.includes(r.formulario_id));
+  const ficha = ultima("ficha-observacao", "ficha-observacao-infantil"), entrevista = ultima("entrevista-familia");
   const { data: ident } = await sb.from("estudantes_identidade").select("nome").eq("estudante_id", linha.estudante_id).maybeSingle();
   const anon = anonimizador(ident?.nome ?? null);
   const F = ficha ? (anon.fundo(ficha.dados) as Dados) : {};

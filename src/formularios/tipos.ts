@@ -28,6 +28,9 @@ export interface Pergunta {
   obrigatoria?: boolean;
   descricoes?: Record<string, string>; // texto explicativo por opção (escolha_multipla)
   colunas?: Coluna[]; // só para tipo "tabela"
+  // tabela com linhas já definidas (ex.: os momentos da rotina): a primeira coluna vira o rótulo
+  // de cada linha, não dá para acrescentar nem tirar linhas, e as demais colunas são texto livre
+  linhas_fixas?: string[];
 }
 
 export interface Secao {

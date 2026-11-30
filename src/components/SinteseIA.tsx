@@ -5,7 +5,7 @@ import { Sparkles, FileSignature, Columns2, BookOpen, ChevronDown, ChevronUp, Hi
 import clsx from "clsx";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/Auth";
-import { acharFormulario } from "@/formularios";
+import { acharFormulario, ehFicha } from "@/formularios";
 import { formatarDataHora } from "@/pages/Estudante";
 import type { Resposta } from "@/lib/tipos";
 
@@ -54,7 +54,7 @@ export default function SinteseIA({ estudanteId, respostas, aoErro, aoOk }: { es
   const [selecionada, setSelecionada] = useState<string | null>(null);
 
   const concluidas = respostas.filter((r) => r.status === "concluido");
-  const temFicha = concluidas.some((r) => r.formulario_id === "ficha-observacao");
+  const temFicha = concluidas.some((r) => ehFicha(r.formulario_id));
   const temFamilia = concluidas.some((r) => r.formulario_id === "entrevista-familia");
   const temEstudo = concluidas.some((r) => r.formulario_id === "estudo-de-caso");
   const docEquipe = respostas.find((r) => r.formulario_id === "documento-unificado" && r.status === "concluido") ?? respostas.find((r) => r.formulario_id === "documento-unificado");
