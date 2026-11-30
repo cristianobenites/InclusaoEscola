@@ -1,0 +1,169 @@
+{
+  "id": "plano-aula-dua",
+  "versao": 1,
+  "titulo": "Plano de aula com DUA",
+  "finalidade": "Planejar uma aula para a turma toda em que o estudante participa junto com os colegas. O objetivo é o mesmo para todos; o Desenho Universal para a Aprendizagem (DUA) cria caminhos diferentes para chegar até ele.",
+  "instrucoes": [
+    "Escolha um componente curricular e uma aula de verdade, que você vai dar nos próximos dias.",
+    "Comece pelo que o estudante já faz bem e pelo que, na escola, atrapalha a participação dele.",
+    "Planeje para a turma toda: as opções que você criar servem também para outros estudantes.",
+    "Barreira é o que está na escola, não a condição do estudante.",
+    "Depois de escrever o componente e o objetivo, o botão de sugestões monta um ponto de partida a partir do Estudo de Caso. Você decide o que usar."
+  ],
+  "secoes": [
+    {
+      "id": "aula",
+      "titulo": "1. A aula",
+      "perguntas": [
+        {
+          "id": "data",
+          "rotulo": "Data da aula",
+          "tipo": "data",
+          "obrigatoria": true
+        },
+        {
+          "id": "profissional",
+          "rotulo": "Professor(a) responsável",
+          "tipo": "texto",
+          "obrigatoria": true
+        },
+        {
+          "id": "componente",
+          "rotulo": "Componente curricular e tema",
+          "ajuda": "Ex.: Língua Portuguesa: estrutura da narrativa e sequência lógica em histórias. / Ciências: alimentação saudável. / Na Educação Infantil, escreva o campo de experiência e a proposta.",
+          "tipo": "texto",
+          "obrigatoria": true
+        },
+        {
+          "id": "objetivo",
+          "rotulo": "Objetivo da aula (habilidade da BNCC)",
+          "ajuda": "O objetivo é o mesmo para o estudante e para a turma. Ex.: Identificar, em narrativas, cenário, personagem central, começo, meio e fim da história.",
+          "tipo": "texto_longo",
+          "obrigatoria": true
+        }
+      ]
+    },
+    {
+      "id": "ponto_partida",
+      "titulo": "2. Ponto de partida: potencialidades e barreiras",
+      "descricao": "Antes de planejar, separe o que o estudante já faz bem do que está atrapalhando. Lembrete: barreira é o que está na escola, não a condição do estudante.",
+      "perguntas": [
+        {
+          "id": "potencialidades",
+          "rotulo": "Potencialidades do estudante que a aula vai usar",
+          "ajuda": "O que ele já faz bem e pode ser aproveitado nesta aula? Ex.: Gosta de ouvir histórias → abrir a aula com a leitura de um conto ilustrado.",
+          "tipo": "tabela",
+          "colunas": [
+            {
+              "id": "potencialidade",
+              "rotulo": "Potencialidade",
+              "tipo": "texto"
+            },
+            {
+              "id": "uso",
+              "rotulo": "Como usar na aula",
+              "tipo": "texto"
+            }
+          ]
+        },
+        {
+          "id": "barreiras",
+          "rotulo": "Barreiras que esta aula vai eliminar ou reduzir",
+          "ajuda": "Escolha o tipo, diga o que acontece na escola e o que muda nesta aula. Ex.: Metodológica · o conteúdo chega só pela cópia da lousa · a aula usa imagens, objetos e explicação oral.",
+          "tipo": "tabela",
+          "colunas": [
+            {
+              "id": "acontece",
+              "rotulo": "O que acontece na escola",
+              "tipo": "texto"
+            },
+            {
+              "id": "tipo",
+              "rotulo": "Tipo de barreira",
+              "tipo": "escolha",
+              "opcoes": [
+                "Arquitetônica",
+                "Metodológica",
+                "Tecnológica",
+                "Atitudinal",
+                "Comunicacional"
+              ]
+            },
+            {
+              "id": "eliminar",
+              "rotulo": "O que muda nesta aula",
+              "tipo": "texto"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "dua",
+      "titulo": "3. A aula com DUA",
+      "descricao": "Três perguntas para a turma toda: como envolver, como apresentar e como cada um mostra o que aprendeu.",
+      "perguntas": [
+        {
+          "id": "engajamento",
+          "rotulo": "Engajamento: como a aula vai envolver a turma e aproveitar os interesses do estudante?",
+          "ajuda": "Ex.: Apresentar a rotina da aula no começo; combinar com a turma sinais visuais de silêncio; trazer histórias ilustradas com o tema de que o estudante gosta.",
+          "tipo": "texto_longo"
+        },
+        {
+          "id": "representacao",
+          "rotulo": "Representação: de que formas o conteúdo vai chegar aos estudantes, além da explicação oral e da cópia da lousa?",
+          "ajuda": "Ex.: Leitura expressiva com livro ilustrado, fantoches e cartões com as cenas principais; vídeo curto; material concreto; instruções claras, uma de cada vez.",
+          "tipo": "texto_longo"
+        },
+        {
+          "id": "acao_expressao",
+          "rotulo": "Ação e expressão: de que formas os estudantes vão mostrar o que aprenderam, além da escrita?",
+          "ajuda": "Ex.: Organizar cartões ilustrados na sequência; desenhar ou recontar a história; responder oralmente; montar com figuras; escrever pequenas frases para quem já escreve.",
+          "tipo": "texto_longo"
+        }
+      ]
+    },
+    {
+      "id": "organizacao",
+      "titulo": "4. Recursos, avaliação e apoio",
+      "perguntas": [
+        {
+          "id": "recursos",
+          "rotulo": "Recursos necessários",
+          "ajuda": "Ex.: Materiais concretos e manipuláveis, imagens e esquemas, vídeos curtos com legenda, textos com linguagem objetiva, cartões de apoio.",
+          "tipo": "texto_longo"
+        },
+        {
+          "id": "avaliacao",
+          "rotulo": "Como avaliar",
+          "ajuda": "Ex.: Avaliação processual, por observação: explicação oral, desenho, montagem de esquemas ou resolução prática, além da escrita.",
+          "tipo": "texto_longo"
+        },
+        {
+          "id": "apoio_individual",
+          "rotulo": "Apoio individual (a combinar com o AEE e o profissional de apoio)",
+          "ajuda": "Ex.: O profissional de apoio ajuda na organização do espaço e dos materiais e faz a mediação entre o estudante e os colegas, para garantir a participação ativa.",
+          "tipo": "texto_longo"
+        }
+      ]
+    },
+    {
+      "id": "conferencia",
+      "titulo": "5. Conferir antes de concluir",
+      "descricao": "Releia o plano e marque o que já está garantido. O que ficar sem marcar é um convite para voltar ao campo e ajustar.",
+      "perguntas": [
+        {
+          "id": "checklist",
+          "rotulo": "Checklist",
+          "tipo": "escolha_multipla",
+          "opcoes": [
+            "O objetivo é o mesmo para o estudante e para a turma",
+            "O estudante participa com os colegas, e não em uma atividade à parte",
+            "As opções criadas servem também para outros estudantes da turma",
+            "A aula usa pelo menos uma das potencialidades do estudante"
+          ]
+        }
+      ]
+    }
+  ]
+}

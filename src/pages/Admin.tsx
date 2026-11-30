@@ -904,6 +904,7 @@ const NOME_FORMULARIO: Record<string, string> = {
   "entrevista-familia": "Conversa com a Família",
   "estudo-de-caso": "Estudo de Caso",
   "documento-unificado": "Documento Unificado (PAEE e PEI)",
+  "plano-aula-dua": "Plano de aula com DUA",
 };
 
 function resumoDetalhe(a: Atividade, rotulos: Rotulos): string {
@@ -1020,6 +1021,7 @@ const MODO: Record<string, string> = {
 const TIPO_SINTESE: Record<string, string> = {
   "estudo-de-caso": "sugestões para o Estudo de Caso",
   documento: "proposta de PAEE e PEI",
+  "plano-aula": "sugestões para o plano de aula",
 };
 
 // id da pergunta → rótulo (as versões mais novas vencem)

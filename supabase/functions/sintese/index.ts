@@ -5,6 +5,7 @@
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { anonimizador, chaveGemini, gerarTexto } from "../_shared/gemini.ts";
 import { regerarCampo, sugerirEstudoDeCaso } from "./estudo.ts";
+import { sugerirPlanoDeAula } from "./plano.ts";
 
 const cors = {
   "Access-Control-Allow-Origin": "*",
@@ -29,6 +30,10 @@ Deno.serve(async (req) => {
     }
     if (corpo.acao === "estudo_campo") {
       const r = await regerarCampo(sb, quem.user.id, corpo);
+      return json(r, 200); // erros de negócio voltam em { erro } para a tela mostrar a mensagem
+    }
+    if (corpo.acao === "plano_aula") {
+      const r = await sugerirPlanoDeAula(sb, quem.user.id, corpo);
       return json(r, 200); // erros de negócio voltam em { erro } para a tela mostrar a mensagem
     }
     const { estudante_id } = corpo;

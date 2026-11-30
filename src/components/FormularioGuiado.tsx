@@ -182,7 +182,7 @@ function Campo({
         <div>
           {rotulo}
           <textarea
-            className="campo min-h-[96px] resize-y"
+            className="campo min-h-[96px] resize-y [field-sizing:content]"
             value={(valor as string) ?? ""}
             onChange={(e) => aoMudar(e.target.value)}
             disabled={bloqueada}
@@ -377,7 +377,7 @@ function Campo({
           {rotulo}
           {ajuda}
           <div className="mt-2 rounded-2xl border border-papel-borda overflow-hidden bg-white">
-            <div className="tabela-linha !hidden md:!grid gap-2 px-3.5 py-2 bg-papel text-xs uppercase tracking-wide text-tinta-fraca" style={{ "--cols": `2fr repeat(${Math.max(colunas.length - 1, 1)}, 1fr) 32px` } as React.CSSProperties}>
+            <div className="tabela-linha !hidden md:!grid gap-2 px-3.5 py-2 bg-papel text-xs uppercase tracking-wide text-tinta-fraca" style={{ "--cols": colunas.length === 2 ? "2fr 3fr 32px" : `2fr repeat(${Math.max(colunas.length - 1, 1)}, 1fr) 32px` } as React.CSSProperties}>
               {colunas.map((c) => <span key={c.id}>{c.rotulo}</span>)}
               <span />
             </div>
@@ -385,15 +385,18 @@ function Campo({
             <div className="divide-y divide-papel-borda">
               {linhas.map((l, i) => (
                 <div key={i} className="px-3.5 py-2.5">
-                  <div className="tabela-linha gap-2 md:items-center" style={{ "--cols": `2fr repeat(${Math.max(colunas.length - 1, 1)}, 1fr) 32px` } as React.CSSProperties}>
+                  <div className="tabela-linha gap-2 md:items-start" style={{ "--cols": colunas.length === 2 ? "2fr 3fr 32px" : `2fr repeat(${Math.max(colunas.length - 1, 1)}, 1fr) 32px` } as React.CSSProperties}>
                     {colunas.map((c) =>
                       c.tipo === "escolha" ? (
                         <select key={c.id} className="campo !py-1.5 text-sm" value={l[c.id] ?? ""} onChange={(e) => mudarCelula(i, c.id, e.target.value)} disabled={bloqueada} aria-label={c.rotulo}>
                           <option value="">{c.rotulo}</option>
                           {c.opcoes?.map((o) => <option key={o} value={o}>{o}</option>)}
                         </select>
+                      ) : c.tipo === "data" ? (
+                        <input key={c.id} type="date" className="campo !py-1.5 text-sm" placeholder={c.rotulo} value={l[c.id] ?? ""} onChange={(e) => mudarCelula(i, c.id, e.target.value)} disabled={bloqueada} aria-label={c.rotulo} />
                       ) : (
-                        <input key={c.id} type={c.tipo === "data" ? "date" : "text"} className="campo !py-1.5 text-sm" placeholder={c.rotulo} value={l[c.id] ?? ""} onChange={(e) => mudarCelula(i, c.id, e.target.value)} disabled={bloqueada} aria-label={c.rotulo} />
+                        // texto: cresce com o conteúdo, para a frase inteira aparecer na tela e na impressão
+                        <textarea key={c.id} rows={1} className="campo !py-1.5 text-sm resize-none min-h-[38px] [field-sizing:content]" placeholder={c.rotulo} value={l[c.id] ?? ""} onChange={(e) => mudarCelula(i, c.id, e.target.value)} disabled={bloqueada} aria-label={c.rotulo} />
                       ),
                     )}
                     <button type="button" className="btn-fantasma !px-1.5 !py-1 text-tinta-fraca hover:text-erro justify-self-end" title="Remover linha" disabled={bloqueada} onClick={() => aoMudar(linhas.filter((_, j) => j !== i))}>
