@@ -154,6 +154,20 @@ Pedido do usuário ao cadastrar o primeiro município real (Santa Maria do Salto
 - REGRA: tela só de leitura precisa dizer que é só de leitura e apontar onde se preenche. Preenchimento é sempre Estudantes → estudante → documento.
 - Travas que continuam de propósito: documento **concluído** fica fechado; professor regente não preenche as seções da equipe (Síntese da Ficha e da Entrevista, Validação do Estudo de Caso, Termo do Documento Unificado), com o aviso "Esta seção é preenchida pela equipe pedagógica".
 
+## Ficha de Observação da Educação Infantil e creche (2026-11-30)
+
+Origem: em 30/11 a Silvia mandou os exercícios em papel da formação de Santa Maria do Salto (casos fictícios Ana, 2 anos, e Nicolas, 1 ano; folha "Barreiras, potencialidades e apoios"). O sistema não tinha nada para creche, e o município tem uma creche cadastrada.
+- Formulário novo `ficha-observacao-infantil.v1.json`, com as partes da folha dela: potencialidades, barreiras (os mesmos 5 tipos, com exemplos de creche), **participação na rotina** (7 momentos x como participa / o que atrapalha / apoios), **rede de apoios** (6 atores) e o checklist. Mantém a escala de nível de apoio, as verificações e a seção de síntese da equipe.
+- **Mesmo lugar no fluxo que a Ficha de Observação**: uma OU outra alimenta o Estudo de Caso e a síntese. Os campos em comum usam os MESMOS ids da ficha v3 (`barreiras`, `barreiras_descricao`, `interesses`, `ja_aprendeu`, `relacao_colegas`, `facilitadores`, `nivel_apoio`, `verificacoes`, `sintese_*`, `encaminhamentos`, `proximas_acoes`), por isso as regras e as funções não precisam saber qual foi preenchida. Helper `ehFicha()` em `src/formularios/index.ts`; nas funções, `ultima("ficha-observacao", "ficha-observacao-infantil")`. As opções de `barreiras` precisam continuar começando por Arquitetônicas / Atitudinais / Comunicacionais / Metodológicas / Tecnológicas (as regras casam pelo começo do texto).
+- **Página do estudante**: um cartão só de Ficha de Observação. A variante vem pela idade (até 5 anos = Educação Infantil; sem data de nascimento, pela turma ou escola com "creche", "berçário", "maternal", "pré"), com o link "Usar a ficha do Ensino Fundamental / da Educação Infantil e creche" para trocar. Quem já tem ficha feita continua na variante usada.
+- **Tabela de linhas fixas**: `linhas_fixas` na pergunta do tipo `tabela` (tipos.ts). A primeira coluna vira o rótulo da linha, não há "Adicionar linha" e só são guardadas as linhas com algo escrito. Usada em `rotina` e `rede_apoios`.
+- Regras (`preenche.ts`): a rotina entra nas observações de participação e de autonomia do Estudo de Caso; a rede de apoios vira linhas do quadro de ações; na creche, "alimentação/higiene autônoma" só é sugerida quando a ficha respondeu "Não" à pergunta de apoio (criança pequena sem resposta não é sinal de autonomia).
+- Funções `feedback` e `sintese` publicadas em 30/11 com esse suporte (mudança compatível com o site anterior). Formulário cadastrado no banco por `scripts/cadastra-formularios.py`.
+- Estudante de exemplo criado em EMEF Piloto: "Nicolas (exemplo da formação de novembro)", turma Berçário, com a ficha de creche concluída (respostas de um grupo da formação). Apagar antes de piloto real, como os demais exemplos.
+- Os textos de ajuda e os exemplos da ficha são proposta minha a partir da folha da Silvia e das melhores respostas dos grupos: pedir a revisão dela.
+- Transcrições das 9 folhas da formação: `conhecimento/exemplos-professores/santa-maria-2026-11/` (fora do git). Ainda NÃO carregadas na base da IA.
+- Teste no navegador com login: `node <scratchpad>/sessao-teste.cjs` abre sessão da conta de teste fictícia por script e gera `.playwright-mcp/entra-teste.js` (não se digita senha em tela).
+
 ## Salvamento: dados que "se perdiam" e documento concluído sem querer (2026-12-02)
 
 Relato da Silvia (áudio de 02/12): na oficina, professoras clicavam em salvar e "os dados se perdiam"; uma professora concluiu um Estudo de Caso sem querer e não conseguia mais editar.
@@ -162,5 +176,5 @@ Relato da Silvia (áudio de 02/12): na oficina, professoras clicavam em salvar e
 - **Cópia no aparelho** (`src/lib/rascunhoLocal.ts`): o que ainda não foi salvo fica no `localStorage` (`inclusao:rascunho:<estudante>:<form>:<id|novo>`); ao abrir, se a cópia for mais nova que o salvo, volta com o aviso "Recuperamos o que você tinha escrito neste aparelho" e o botão "Descartar". A cópia some depois que o servidor confirma e no "Sair".
 - **Concluir pede confirmação** e lembra que o rascunho salva sozinho. **Reabrir para edição** em documento concluído, para quem preencheu e para direção, coordenação, AEE, Secretaria e superadmin (a regra de acesso do banco já permitia; a decisão é na tela). Registra `documento.reabriu` na auditoria.
 - **Página do estudante**: quando há rascunho daquele documento, o botão principal vira "Continuar" (antes abria um documento em branco e a pessoa achava que tinha perdido tudo).
-- O Estudo de Caso da professora do relato (EST-BB2F5A) NÃO foi reaberto por mim: o modo automático barrou alterar o banco de produção. Depois do deploy, quem preencheu ou a equipe reabre pelo botão.
+- PR #11 MESCLADO e no ar em 02/12. O Estudo de Caso da professora do relato (EST-BB2F5A) foi reaberto no banco em 02/12, com autorização do usuário (o modo automático tinha barrado a primeira tentativa); as 17 respostas ficaram como estavam.
 

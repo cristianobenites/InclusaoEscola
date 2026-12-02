@@ -1,0 +1,328 @@
+{
+  "id": "ficha-observacao-infantil",
+  "versao": 1,
+  "titulo": "Ficha de Observação: Educação Infantil e creche",
+  "finalidade": "Registrar como a criança participa da rotina da creche ou da pré-escola: o que ela já faz, o que atrapalha a participação e que apoios permitem que ela esteja junto com as outras crianças. Não é preciso usar linguagem clínica ou diagnóstica: descrever o que você vê no dia a dia é suficiente.",
+  "instrucoes": [
+    "Comece pelo que a criança já faz e pelo que ela gosta. É daí que partem os apoios.",
+    "Barreira é o que está no ambiente, nas práticas e nas atitudes dos adultos, não a condição da criança.",
+    "Na rotina, descreva cada momento do dia: como ela participa hoje, o que atrapalha e que apoio ajudaria.",
+    "Os apoios não dependem só do professor: registre o que cada pessoa da rede pode fazer.",
+    "Atualize sempre que a criança apresentar novos progressos ou novas demandas."
+  ],
+  "secoes": [
+    {
+      "id": "contexto",
+      "titulo": "1. Identificação e contexto da observação",
+      "perguntas": [
+        {
+          "id": "data",
+          "rotulo": "Data da observação",
+          "tipo": "data",
+          "obrigatoria": true
+        },
+        {
+          "id": "profissional",
+          "rotulo": "Profissional responsável pelo registro",
+          "tipo": "texto",
+          "obrigatoria": true
+        },
+        {
+          "id": "cargo",
+          "rotulo": "Cargo ou função",
+          "tipo": "texto"
+        },
+        {
+          "id": "ambientes",
+          "rotulo": "Contexto observado",
+          "ajuda": "Marque todos os momentos e locais em que você observou a criança.",
+          "tipo": "escolha_multipla",
+          "permite_outro": true,
+          "opcoes": [
+            "Sala de referência / berçário",
+            "Roda, música e histórias",
+            "Parque / área externa",
+            "Momento de alimentação / refeitório",
+            "Troca, banheiro e higiene",
+            "Sono e descanso",
+            "Entrada / saída",
+            "Atendimento Educacional Especializado (AEE)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "potencialidades",
+      "titulo": "2. Conhecer a criança: potencialidades",
+      "descricao": "Comece pelo que a criança já faz, do que ela gosta e como ela se relaciona com o mundo. É daí que partem os apoios.",
+      "perguntas": [
+        {
+          "id": "ja_aprendeu",
+          "rotulo": "O que a criança já faz?",
+          "ajuda": "Ex.: Senta com apoio e pega os brinquedos que estão ao alcance. / Anda segurando nos móveis. / Acompanha a música batendo palmas. / Aponta o que quer.",
+          "tipo": "texto_longo"
+        },
+        {
+          "id": "interesses",
+          "rotulo": "Do que ela gosta? O que a envolve?",
+          "ajuda": "Ex.: Cantigas de roda, balanço, brinquedos que fazem som, livros de pano, brincar com água, ficar perto das outras crianças.",
+          "tipo": "texto_longo"
+        },
+        {
+          "id": "comunicacao_expressao",
+          "rotulo": "Como ela se comunica e se expressa?",
+          "ajuda": "Mesmo sem palavras, a criança comunica. Ex.: Sorri e estende os braços quando quer colo. / Chora e vira o rosto quando não quer. / Usa gestos, olhar, sons e toque. / Fala palavras soltas.",
+          "tipo": "texto_longo"
+        },
+        {
+          "id": "relacao_colegas",
+          "rotulo": "Com quem e como ela interage?",
+          "ajuda": "Ex.: Procura a professora e a profissional de apoio. / Observa as outras crianças e ri quando elas se aproximam. / Brinca ao lado dos colegas, ainda sem trocar brinquedos.",
+          "tipo": "texto_longo"
+        },
+        {
+          "id": "facilitadores",
+          "rotulo": "O que já funciona com ela?",
+          "ajuda": "Ex.: Cantar a mesma música na hora da troca. / Avisar antes de mudar de atividade. / Deixar o brinquedo preferido por perto na chegada.",
+          "tipo": "texto_longo"
+        }
+      ]
+    },
+    {
+      "id": "apoio",
+      "titulo": "3. Indicadores observáveis: nível de apoio",
+      "descricao": "Compare com o que se espera para a idade da criança. Sem apoio: faz como as outras crianças da turma. Apoio esporádico: precisa de ajuda de vez em quando. Apoio frequente: precisa de ajuda quase sempre. Apoio permanente: só participa com um adulto ou recurso ajudando do início ao fim. Não observado: você não teve oportunidade de observar.",
+      "perguntas": [
+        {
+          "id": "nivel_apoio",
+          "rotulo": "Aspecto observado",
+          "tipo": "escala",
+          "opcoes": [
+            "Sem apoio",
+            "Com apoio esporádico",
+            "Com apoio frequente",
+            "Com apoio permanente",
+            "Não observado"
+          ],
+          "linhas": [
+            "Interage com as outras crianças",
+            "Interage com os adultos de referência",
+            "Participa das brincadeiras e propostas do grupo",
+            "Explora brinquedos, objetos e materiais",
+            "Expressa o que quer, o que sente e o que incomoda",
+            "Compreende combinados e orientações simples do dia a dia",
+            "Desloca-se pelos espaços (rola, engatinha, anda, sobe, desce)",
+            "Mantém a posição nas atividades (sentada no chão, à mesa, na roda)",
+            "Alimenta-se",
+            "Participa da troca, do uso do banheiro e da higiene",
+            "Dorme ou descansa no momento do sono"
+          ]
+        },
+        {
+          "id": "verificacoes",
+          "rotulo": "Perguntas de verificação",
+          "ajuda": "Assinale Sim, Parcial ou Não e acrescente observações curtas quando achar necessário.",
+          "tipo": "verificacao",
+          "opcoes": [
+            "Sim",
+            "Parcial",
+            "Não"
+          ],
+          "linhas": [
+            "Necessita de apoio para alimentar-se além do esperado para a idade?",
+            "Necessita de apoio para locomover-se ou para manter a postura?",
+            "Necessita de apoio para cuidados pessoais além do esperado para a idade? (troca, banheiro, lavar as mãos)",
+            "Necessita de mediação para participar das brincadeiras e propostas? (precisa de um adulto ao lado para incentivar ou orientar)",
+            "Demanda recursos concretos, visuais, táteis ou manipuláveis para se envolver nas propostas? (objetos reais, livros com textura, imagens)",
+            "Apresenta seletividade alimentar? (recusa certos alimentos por cor, textura ou cheiro)",
+            "Faz uso de algum recurso de Tecnologia Assistiva ou mobiliário adaptado? (cadeira com apoio, almofada de posicionamento, talher adaptado, prancha de comunicação)",
+            "As outras crianças se aproximam e incluem a criança nas brincadeiras?"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "barreiras",
+      "titulo": "4. Identificar as barreiras",
+      "descricao": "Lembrete: barreira é o que está no ambiente, nas práticas e nas atitudes, não a condição da criança. Em vez de \"ela não sabe comer sozinha\", escreva o que falta na creche para ela participar da refeição.",
+      "perguntas": [
+        {
+          "id": "barreiras",
+          "rotulo": "Tipos de barreira presentes",
+          "ajuda": "Marque os tipos que aparecem na rotina desta criança; cada um traz exemplos para ajudar a reconhecer.",
+          "tipo": "escolha_multipla",
+          "opcoes": [
+            "Arquitetônicas: espaços e mobiliário",
+            "Atitudinais: expectativas e atitudes dos adultos e das crianças",
+            "Comunicacionais: formas de comunicação que a creche usa e reconhece",
+            "Metodológicas: rotina e práticas pedagógicas",
+            "Tecnológicas: recursos e materiais"
+          ],
+          "descricoes": {
+            "Arquitetônicas: espaços e mobiliário": "O espaço e os móveis não permitem que a criança chegue, fique ou brinque com as outras. Ex.: falta de cadeira com apoio para manter a postura; tatame só em uma parte da sala; degrau entre a sala e o parque; trocador ou banheiro sem adaptação.",
+            "Atitudinais: expectativas e atitudes dos adultos e das crianças": "Atitudes que reduzem as chances de a criança experimentar. Ex.: expectativa baixa sobre o que ela consegue fazer sozinha; fazer tudo por ela; deixá-la no carrinho ou no colo enquanto o grupo brinca; não chamá-la para a roda.",
+            "Comunicacionais: formas de comunicação que a creche usa e reconhece": "A creche fala só com palavras, ou não percebe o que a criança comunica de outro jeito. Ex.: os adultos não reconhecem os gestos, o olhar ou o choro como pedidos; falta apoio visual, objetos de referência ou sinais combinados com a turma.",
+            "Metodológicas: rotina e práticas pedagógicas": "A rotina e as propostas são iguais para todas e não alcançam esta criança. Ex.: roda longa, só com fala; brincadeiras que exigem ficar em pé ou correr; tempo curto para a refeição; mudanças de atividade sem aviso.",
+            "Tecnológicas: recursos e materiais": "Faltam recursos que permitiriam participar. Ex.: almofadas e rolos de posicionamento, prato com ventosa e talher engrossado, brinquedos que ela consiga segurar ou acionar, prancha ou cartões de comunicação."
+          }
+        },
+        {
+          "id": "barreiras_descricao",
+          "rotulo": "Para cada barreira marcada: o que acontece na creche e como isso limita a participação da criança",
+          "ajuda": "Um parágrafo curto por barreira. Ex.: Arquitetônica: na roda, as crianças sentam no chão e não há assento com apoio; ela fica no colo de um adulto, fora do círculo, e não alcança os objetos da história.",
+          "tipo": "texto_longo"
+        }
+      ]
+    },
+    {
+      "id": "rotina",
+      "titulo": "5. Participação na rotina",
+      "descricao": "Para cada momento do dia, descreva como a criança participa hoje, o que atrapalha e que apoio permitiria que ela participasse com as outras crianças. Preencha os momentos que você observou; os outros podem ficar em branco.",
+      "perguntas": [
+        {
+          "id": "rotina",
+          "rotulo": "Momentos da rotina",
+          "tipo": "tabela",
+          "linhas_fixas": [
+            "Chegada e acolhida",
+            "Brincadeiras e interações",
+            "Roda, música e histórias",
+            "Alimentação",
+            "Higiene, troca e uso do banheiro",
+            "Sono e descanso",
+            "Parque e área externa"
+          ],
+          "colunas": [
+            {
+              "id": "momento",
+              "rotulo": "Momento da rotina",
+              "tipo": "texto"
+            },
+            {
+              "id": "participa",
+              "rotulo": "Como participa hoje?",
+              "tipo": "texto"
+            },
+            {
+              "id": "barreiras",
+              "rotulo": "O que atrapalha? (barreiras)",
+              "tipo": "texto"
+            },
+            {
+              "id": "apoios",
+              "rotulo": "Apoios necessários",
+              "tipo": "texto"
+            }
+          ],
+          "ajuda": "Ex. (Roda, música e histórias): Participa: demonstra alegria e interesse. / O que atrapalha: não há assento que ajude a manter o tronco ereto. / Apoios: assento adaptado, como cadeira com apoio nas costas, dentro da roda."
+        }
+      ]
+    },
+    {
+      "id": "rede",
+      "titulo": "6. Rede de apoios",
+      "descricao": "Os apoios não dependem só do professor. Registre o que cada um pode fazer para garantir a participação da criança.",
+      "perguntas": [
+        {
+          "id": "rede_apoios",
+          "rotulo": "Quem pode oferecer qual apoio",
+          "tipo": "tabela",
+          "linhas_fixas": [
+            "Professor(a) e turma",
+            "Profissional de apoio",
+            "Professor(a) do AEE",
+            "Gestão da unidade",
+            "Família",
+            "Saúde e outros serviços"
+          ],
+          "colunas": [
+            {
+              "id": "quem",
+              "rotulo": "Quem",
+              "tipo": "texto"
+            },
+            {
+              "id": "apoio",
+              "rotulo": "Que apoio pode oferecer?",
+              "tipo": "texto"
+            }
+          ],
+          "ajuda": "Ex. (Gestão da unidade): garantir os recursos necessários e orientar a equipe. / (Família): contar o que funciona em casa e manter o diálogo com a creche."
+        },
+        {
+          "id": "outras",
+          "rotulo": "Outras informações relevantes",
+          "ajuda": "Ex.: A criança falta com frequência por questões de saúde; combinar com a família como manter o vínculo e como acolher na volta.",
+          "tipo": "texto_longo"
+        }
+      ]
+    },
+    {
+      "id": "conferencia",
+      "titulo": "7. Conferir antes de concluir",
+      "descricao": "Releia a ficha e marque o que já está garantido. O que ficar sem marcar é um convite para voltar ao campo e completar.",
+      "perguntas": [
+        {
+          "id": "checklist",
+          "rotulo": "Checklist",
+          "tipo": "escolha_multipla",
+          "opcoes": [
+            "As potencialidades da criança aparecem como ponto de partida",
+            "As barreiras descritas estão no ambiente, nas práticas e nas atitudes, e não na criança",
+            "Os apoios permitem que a criança participe com as outras crianças, e não à parte",
+            "Ficou claro quem é responsável por cada apoio",
+            "A família aparece como parceira"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "resumo",
+      "titulo": "8. Síntese da observação",
+      "descricao": "Resuma em poucas palavras os pontos principais. Preenchimento da equipe pedagógica. O botão \"Sugerir síntese\" monta um rascunho a partir do que foi respondido acima; confira e ajuste antes de concluir.",
+      "somente_equipe": true,
+      "perguntas": [
+        {
+          "id": "sintese_fortes",
+          "rotulo": "Principais potencialidades identificadas",
+          "ajuda": "Ex.: Alegre, interessada nas propostas, comunica-se por gestos e expressões, gosta de música.",
+          "tipo": "texto_longo"
+        },
+        {
+          "id": "sintese_barreiras",
+          "rotulo": "Principais barreiras identificadas",
+          "ajuda": "Ex.: Falta de assento com apoio na roda e na refeição; expectativa baixa sobre o que a criança faz sozinha.",
+          "tipo": "texto_longo"
+        },
+        {
+          "id": "sintese_apoios",
+          "rotulo": "Apoios necessários",
+          "ajuda": "Ex.: Assento adaptado, tatame e almofadas, talher engrossado, sinais combinados com a turma, profissional de apoio na alimentação.",
+          "tipo": "texto_longo"
+        },
+        {
+          "id": "encaminhamentos",
+          "rotulo": "Encaminhamentos para o Estudo de Caso, PAEE ou PEI",
+          "tipo": "escolha_multipla",
+          "opcoes": [
+            "Estudo de Caso (reunião da equipe)",
+            "PEI / PAEE (adequações curriculares e Plano de AEE)",
+            "Encaminhamento à saúde (avaliação ou acompanhamento externo)",
+            "Encaminhamento ao serviço social",
+            "Conversa com a família",
+            "Pedido de profissional de apoio escolar",
+            "Recursos de Tecnologia Assistiva (prancha, tablet, materiais adaptados)"
+          ],
+          "permite_outro": true,
+          "ajuda": "Marque todos os encaminhamentos que esta observação indica."
+        },
+        {
+          "id": "proximas_acoes",
+          "rotulo": "Detalhes dos encaminhamentos",
+          "ajuda": "Ex.: levar a ficha para a reunião do Estudo de Caso em duas semanas; pedir à família o relatório da fisioterapeuta.",
+          "tipo": "texto_longo"
+        }
+      ]
+    }
+  ]
+}

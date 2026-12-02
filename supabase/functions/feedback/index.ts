@@ -136,11 +136,24 @@ function sinteseSimples(formularioId: string, d: Record<string, unknown>, ids: s
   const t = (k: string) => (typeof d[k] === "string" ? (d[k] as string).trim() : "");
   const a = (k: string) => (Array.isArray(d[k]) ? (d[k] as unknown[]).filter((x) => typeof x === "string").join("; ") : "");
   const juntar = (...xs: string[]) => xs.filter(Boolean).join("; ");
+  // uma coluna de um campo do tipo tabela, com o rótulo da linha na frente quando pedido
+  const col = (k: string, coluna: string, rotulo?: string) =>
+    (Array.isArray(d[k]) ? (d[k] as unknown[]) : [])
+      .filter((l): l is Record<string, string> => !!l && typeof l === "object" && typeof (l as Record<string, unknown>)[coluna] === "string" && !!(l as Record<string, string>)[coluna].trim())
+      .map((l) => (rotulo && l[rotulo] ? l[rotulo] + ": " : "") + l[coluna].trim())
+      .join("; ");
   const mapa: Record<string, Record<string, () => string>> = {
     "ficha-observacao": {
       sintese_fortes: () => juntar(t("pontos_fortes"), t("ja_aprendeu"), t("interesses")),
       sintese_barreiras: () => juntar(a("barreiras"), t("barreiras_descricao"), t("impede_participacao")),
       sintese_apoios: () => juntar(t("facilitadores"), t("prioridades")),
+      proximas_acoes: () => juntar(a("encaminhamentos")),
+    },
+    // Ficha da Educação Infantil e creche: potencialidades, barreiras (tipos + rotina) e apoios (rotina + rede)
+    "ficha-observacao-infantil": {
+      sintese_fortes: () => juntar(t("ja_aprendeu"), t("interesses"), t("comunicacao_expressao"), t("relacao_colegas")),
+      sintese_barreiras: () => juntar(a("barreiras"), t("barreiras_descricao"), col("rotina", "barreiras")),
+      sintese_apoios: () => juntar(t("facilitadores"), col("rotina", "apoios"), col("rede_apoios", "apoio", "quem")),
       proximas_acoes: () => juntar(a("encaminhamentos")),
     },
     "entrevista-familia": {

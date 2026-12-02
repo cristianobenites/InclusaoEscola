@@ -328,6 +328,50 @@ function Campo({
       const linhas: LinhaTabela[] = Array.isArray(valor) ? (valor as LinhaTabela[]) : typeof valor === "string" && valor.trim() ? [{ [p.colunas?.[0]?.id ?? "acao"]: valor }] : [];
       const colunas = p.colunas ?? [];
       const mudarCelula = (i: number, col: string, texto: string) => aoMudar(linhas.map((l, j) => (j === i ? { ...l, [col]: texto } : l)));
+      if (p.linhas_fixas?.length && colunas.length > 1) {
+        // Linhas já definidas (ex.: momentos da rotina): um bloco por linha, com as outras colunas em texto livre.
+        // Só ficam guardadas as linhas em que algo foi escrito, para o progresso não contar linha vazia.
+        const [chave, ...demais] = colunas;
+        const daLinha = (nome: string) => linhas.find((l) => l[chave.id] === nome) ?? {};
+        const mudarFixa = (nome: string, col: string, texto: string) => {
+          const nova = { ...daLinha(nome), [chave.id]: nome, [col]: texto };
+          const resto = linhas.filter((l) => l[chave.id] !== nome);
+          const tem = demais.some((c) => (nova[c.id] ?? "").trim());
+          // mantém a ordem das linhas fixas
+          const todas = tem ? [...resto, nova] : resto;
+          aoMudar(p.linhas_fixas!.map((n) => todas.find((l) => l[chave.id] === n)).filter((l): l is LinhaTabela => !!l));
+        };
+        return (
+          <div>
+            {rotulo}
+            {ajuda}
+            <div className="mt-2 divide-y divide-papel-borda rounded-2xl border border-papel-borda overflow-hidden bg-white">
+              {p.linhas_fixas.map((nome) => {
+                const l = daLinha(nome);
+                return (
+                  <div key={nome} className={clsx("px-3.5 py-3 grid gap-2", demais.length > 1 ? "lg:grid-cols-[170px_1fr] lg:gap-4" : "md:grid-cols-[200px_1fr] md:gap-4")}>
+                    <div className="text-sm font-medium lg:pt-6">{nome}</div>
+                    <div className={clsx("grid gap-2", demais.length > 1 && "md:grid-cols-3")}>
+                      {demais.map((c) => (
+                        <label key={c.id} className="block">
+                          <span className="block text-xs text-tinta-fraca mb-1">{c.rotulo}</span>
+                          <textarea
+                            className="campo !py-1.5 text-sm min-h-[64px] resize-y [field-sizing:content]"
+                            value={l[c.id] ?? ""}
+                            onChange={(e) => mudarFixa(nome, c.id, e.target.value)}
+                            disabled={bloqueada}
+                            aria-label={`${nome}: ${c.rotulo}`}
+                          />
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </div>
+        );
+      }
       return (
         <div>
           {rotulo}

@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Save, CheckCircle2, Printer, Sparkles, LockOpen, History, CloudOff } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/Auth";
-import { acharFormulario } from "@/formularios";
+import { FICHA, FICHA_INFANTIL, acharFormulario, ehFicha } from "@/formularios";
 import type { Respostas } from "@/formularios/tipos";
 import type { Resposta } from "@/lib/tipos";
 import FormularioGuiado, { preenchida } from "@/components/FormularioGuiado";
@@ -51,10 +51,10 @@ export default function Preencher() {
     queryKey: ["fontes-prefill", estudanteId, formularioId],
     enabled: formularioId === "estudo-de-caso" || formularioId === "documento-unificado",
     queryFn: async () => {
-      const { data } = await supabase.from("respostas").select("*").eq("estudante_id", estudanteId!).eq("status", "concluido").in("formulario_id", ["ficha-observacao", "entrevista-familia"]).order("atualizado_em", { ascending: false });
+      const { data } = await supabase.from("respostas").select("*").eq("estudante_id", estudanteId!).eq("status", "concluido").in("formulario_id", [FICHA, FICHA_INFANTIL, "entrevista-familia"]).order("atualizado_em", { ascending: false });
       const lista = (data ?? []) as Resposta[];
       const { data: sint } = await supabase.from("sinteses_ia").select("*").eq("estudante_id", estudanteId!).eq("tipo", "documento").order("criado_em", { ascending: false }).limit(1);
-      return { ficha: lista.find((r) => r.formulario_id === "ficha-observacao") ?? null, entrevista: lista.find((r) => r.formulario_id === "entrevista-familia") ?? null, sintese: ((sint ?? []) as Sintese[])[0] ?? null };
+      return { ficha: lista.find((r) => ehFicha(r.formulario_id)) ?? null, entrevista: lista.find((r) => r.formulario_id === "entrevista-familia") ?? null, sintese: ((sint ?? []) as Sintese[])[0] ?? null };
     },
   });
 
@@ -495,7 +495,7 @@ export default function Preencher() {
         somenteLeitura={concluido}
         equipe={equipe}
         extras={
-          formulario.id === "ficha-observacao" || formulario.id === "entrevista-familia"
+          ehFicha(formulario.id) || formulario.id === "entrevista-familia"
             ? Object.fromEntries(
                 formulario.secoes
                   .filter((sec) => sec.perguntas.some((p) => p.id.startsWith("sintese_")))
