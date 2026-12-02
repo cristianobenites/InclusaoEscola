@@ -1,7 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Save, CheckCircle2, Printer, Sparkles } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle2, Printer, Sparkles, LockOpen, History, CloudOff } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/Auth";
 import { FICHA, FICHA_INFANTIL, acharFormulario, ehFicha } from "@/formularios";
@@ -15,6 +15,7 @@ import PainelFeedback from "@/components/PainelFeedback";
 import ImportarGuia from "@/components/ImportarGuia";
 import { preencherEstudoDeCaso, preencherDocumentoUnificado } from "@/lib/preenche";
 import type { Sintese } from "@/components/SinteseIA";
+import { apagarCopia, chaveCopia, gravarCopia, lerCopia, mesmoConteudo } from "@/lib/rascunhoLocal";
 import PreparaEstudo, { CaixaSugestao, LIMITE_OUTRA_SUGESTAO, aplicar, pendentes, type SugestaoEstudo } from "@/components/PreparaEstudo";
 
 export default function Preencher() {
@@ -28,6 +29,19 @@ export default function Preencher() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const [idAtual, setIdAtual] = useState<string | undefined>(respostaId);
+  // Salvamento: o id e os valores mais recentes ficam em refs para o salvamento automático
+  // não usar uma versão velha (e nunca criar dois rascunhos do mesmo documento).
+  const idRef = useRef<string | undefined>(respostaId);
+  const valoresRef = useRef<Respostas>({});
+  const salvandoRef = useRef(false);
+  const [salvoEm, setSalvoEm] = useState<Date | null>(null);
+  const [falhaAuto, setFalhaAuto] = useState(false);
+  const [confirmarConclusao, setConfirmarConclusao] = useState(false);
+  const [confirmarReabrir, setConfirmarReabrir] = useState(false);
+  const [recuperado, setRecuperado] = useState(false);
+  useEffect(() => {
+    valoresRef.current = valores;
+  }, [valores]);
 
   const equipe = perfil?.papel !== "professor_regente";
   const [sugerindo, setSugerindo] = useState<string | null>(null);
@@ -154,6 +168,11 @@ export default function Preencher() {
   const existente = useQuery({
     queryKey: ["resposta", respostaId],
     enabled: !!respostaId,
+    // Não reler do servidor ao voltar para o app: a releitura trocava o que estava na tela pela
+    // última versão salva e apagava o que a pessoa tinha digitado depois (02/12).
+    staleTime: Infinity,
+    refetchOnWindowFocus: false,
+    refetchOnReconnect: false,
     queryFn: async () => {
       const { data, error } = await supabase.from("respostas").select("*").eq("id", respostaId!).single();
       if (error) throw error;
@@ -178,12 +197,42 @@ export default function Preencher() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [respostaId, formularioId]);
 
+  const carregadoRef = useRef<string | null>(null);
   useEffect(() => {
-    if (existente.data) {
-      setValores((existente.data.dados as Respostas) ?? {});
-      setIdAtual(existente.data.id);
+    const r = existente.data;
+    if (!r || carregadoRef.current === r.id) return;
+    carregadoRef.current = r.id;
+    const doServidor = (r.dados as Respostas) ?? {};
+    idRef.current = r.id;
+    setIdAtual(r.id);
+    // Cópia deste aparelho mais nova que o salvo no servidor: o texto não chegou a ser salvo
+    const copia = r.status === "rascunho" ? lerCopia(chaveCopia(estudanteId!, formularioId!, r.id)) : null;
+    if (copia && copia.em > Date.parse(r.atualizado_em) && !mesmoConteudo(copia.valores, doServidor)) {
+      setValores(copia.valores);
+      setSujo(true);
+      setRecuperado(true);
+    } else {
+      setValores(doServidor);
+      apagarCopia(chaveCopia(estudanteId!, formularioId!, r.id));
     }
-  }, [existente.data]);
+  }, [existente.data, estudanteId, formularioId]);
+
+  // Documento novo: recupera o que foi escrito neste aparelho e não chegou a ser salvo
+  useEffect(() => {
+    if (respostaId) return;
+    const copia = lerCopia(chaveCopia(estudanteId!, formularioId!, null));
+    if (copia && Object.keys(copia.valores).length) {
+      setValores(copia.valores);
+      setSujo(true);
+      setRecuperado(true);
+    }
+  }, [respostaId, estudanteId, formularioId]);
+
+  // Cópia de segurança no aparelho a cada mudança ainda não salva
+  useEffect(() => {
+    if (!sujo || !estudanteId || !formularioId) return;
+    gravarCopia(chaveCopia(estudanteId, formularioId, idAtual ?? null), valores);
+  }, [valores, sujo, idAtual, estudanteId, formularioId]);
 
   useEffect(() => {
     if (!sujo) return;
@@ -194,12 +243,14 @@ export default function Preencher() {
     return () => window.removeEventListener("beforeunload", f);
   }, [sujo]);
 
-  if (!formulario) return <p className="text-sm text-erro">Formulário não encontrado.</p>;
-  if (respostaId && existente.isLoading) return <p className="text-sm text-tinta-fraca">Carregando…</p>;
-
   const concluido = existente.data?.status === "concluido";
+  // Quem pode reabrir um documento concluído: quem preencheu e a equipe pedagógica
+  const podeReabrir =
+    concluido &&
+    (existente.data?.respondido_por === perfil?.id || ["superadmin", "gestao", "direcao", "coordenacao", "professor_aee"].includes(perfil?.papel ?? ""));
 
-  async function salvar(status: "rascunho" | "concluido") {
+  async function salvar(status: "rascunho" | "concluido", automatico = false) {
+    if (salvandoRef.current) return false;
     if (status === "concluido") {
       const faltando = formulario!.secoes
         .filter((s) => !s.somente_equipe || equipe)
@@ -209,7 +260,9 @@ export default function Preencher() {
         return setAviso("Faltam campos obrigatórios:\n• " + faltando.map((p) => p.rotulo).join("\n• "));
       }
     }
-    setOcupado(true);
+    salvandoRef.current = true;
+    if (!automatico) setOcupado(true);
+    const enviados = valoresRef.current;
     try {
       const linha = {
         estudante_id: estudanteId,
@@ -217,26 +270,97 @@ export default function Preencher() {
         formulario_versao: formulario!.versao,
         respondido_por: perfil?.id,
         status,
-        dados: valores,
+        dados: enviados,
       };
-      if (idAtual) {
-        const { error } = await supabase.from("respostas").update(linha).eq("id", idAtual);
+      const anterior = idRef.current;
+      let id = anterior;
+      if (anterior) {
+        const { error } = await supabase.from("respostas").update(linha).eq("id", anterior);
         if (error) throw error;
       } else {
-        const { data, error } = await supabase.from("respostas").insert(linha).select("id").single();
+        const { data, error } = await supabase.from("respostas").insert(linha).select("id, atualizado_em, respondido_por, status, dados").single();
         if (error) throw error;
+        id = data.id;
+        idRef.current = data.id;
         setIdAtual(data.id);
+        // o endereço passa a ter o id: se a página recarregar, o documento abre com o que foi salvo
+        window.history.replaceState(window.history.state, "", `/estudantes/${estudanteId}/preencher/${formulario!.id}/${data.id}`);
+        apagarCopia(chaveCopia(estudanteId!, formulario!.id, null));
       }
-      setSujo(false);
+      // só fica "sem alterações" se nada mudou enquanto salvava
+      if (valoresRef.current === enviados) {
+        setSujo(false);
+        apagarCopia(chaveCopia(estudanteId!, formulario!.id, id));
+      }
+      setSalvoEm(new Date());
+      setFalhaAuto(false);
+      setRecuperado(false);
       qc.invalidateQueries({ queryKey: ["respostas", estudanteId] });
-      if (status === "concluido") navegar(`/estudantes/${estudanteId}`);
-      else setToast("Rascunho salvo");
+      if (status === "concluido") {
+        qc.removeQueries({ queryKey: ["resposta", id] });
+        navegar(`/estudantes/${estudanteId}`);
+      } else if (!automatico) setToast("Rascunho salvo");
+      return true;
     } catch (err) {
-      setAviso("Não foi possível salvar: " + (err as Error).message);
+      if (automatico) setFalhaAuto(true);
+      else setAviso("Não foi possível salvar: " + (err as Error).message + "\n\nO que você escreveu continua guardado neste aparelho. Confira a internet e tente de novo.");
+      return false;
     } finally {
-      setOcupado(false);
+      salvandoRef.current = false;
+      if (!automatico) setOcupado(false);
     }
   }
+
+  const salvarRef = useRef(salvar);
+  salvarRef.current = salvar;
+  const salvarSozinho = useCallback(() => {
+    void salvarRef.current("rascunho", true);
+  }, []);
+  useEffect(() => {
+    if (!sujo || concluido) return;
+    const t = window.setTimeout(salvarSozinho, 12_000);
+    return () => window.clearTimeout(t);
+  }, [valores, sujo, concluido, salvarSozinho]);
+  useEffect(() => {
+    if (!sujo || concluido) return;
+    const aoSair = () => {
+      if (document.visibilityState === "hidden") salvarSozinho();
+    };
+    document.addEventListener("visibilitychange", aoSair);
+    window.addEventListener("pagehide", salvarSozinho);
+    return () => {
+      document.removeEventListener("visibilitychange", aoSair);
+      window.removeEventListener("pagehide", salvarSozinho);
+    };
+  }, [sujo, concluido, salvarSozinho]);
+
+  // Sem internet: tenta de novo a cada 20 s e assim que a conexão voltar
+  useEffect(() => {
+    if (!falhaAuto || !sujo || concluido) return;
+    const t = window.setInterval(salvarSozinho, 20_000);
+    window.addEventListener("online", salvarSozinho);
+    return () => {
+      window.clearInterval(t);
+      window.removeEventListener("online", salvarSozinho);
+    };
+  }, [falhaAuto, sujo, concluido, salvarSozinho]);
+
+  async function reabrir() {
+    const id = idRef.current;
+    if (!id) return;
+    setConfirmarReabrir(false);
+    setOcupado(true);
+    const { error } = await supabase.from("respostas").update({ status: "rascunho" }).eq("id", id);
+    setOcupado(false);
+    if (error) return setAviso("Não foi possível reabrir: " + error.message);
+    registrar("documento.reabriu", `respostas:${id}`, { formulario: formulario!.id, estudante: estudanteId });
+    qc.setQueryData(["resposta", respostaId], (r: Resposta | undefined) => (r ? { ...r, status: "rascunho" } : r));
+    qc.invalidateQueries({ queryKey: ["respostas", estudanteId] });
+    setToast("Documento reaberto para edição. Quando terminar, clique em Concluir de novo.");
+  }
+
+  if (!formulario) return <p className="text-sm text-erro">Formulário não encontrado.</p>;
+  if (respostaId && existente.isLoading) return <p className="text-sm text-tinta-fraca">Carregando…</p>;
 
   return (
     <div>
@@ -271,12 +395,27 @@ export default function Preencher() {
               <button className="btn-secundario" disabled={ocupado} onClick={() => salvar("rascunho")}>
                 <Save size={16} /> <span className="hidden sm:inline">Salvar rascunho</span>
               </button>
-              <button className="btn-primario" disabled={ocupado} onClick={() => salvar("concluido")}>
+              <button className="btn-primario" disabled={ocupado} onClick={() => setConfirmarConclusao(true)}>
                 <CheckCircle2 size={16} /> Concluir
               </button>
             </>
           )}
         </div>
+        {!concluido && (
+          <p className="w-full text-right text-xs text-tinta-fraca -mt-1">
+            {falhaAuto ? (
+              <span className="inline-flex items-center gap-1 text-erro">
+                <CloudOff size={13} /> Sem conexão para salvar. O que você escreveu está guardado neste aparelho; o sistema tenta de novo.
+              </span>
+            ) : sujo ? (
+              "Alterações ainda não salvas · o sistema salva sozinho em instantes"
+            ) : salvoEm ? (
+              `Salvo às ${salvoEm.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+            ) : idAtual ? (
+              "Tudo salvo"
+            ) : null}
+          </p>
+        )}
       </div>
 
       <header className="mb-6">
@@ -291,7 +430,34 @@ export default function Preencher() {
           </ul>
         </details>
         {concluido && (
-          <p className="mt-3 chip bg-verde-suave text-tinta">Concluído. Registro fechado para edição.</p>
+          <div className="mt-3 flex flex-wrap items-center gap-3">
+            <p className="chip bg-verde-suave text-tinta">Concluído. Registro fechado para edição.</p>
+            {podeReabrir && (
+              <button type="button" className="no-print btn-secundario !py-1.5 text-sm" disabled={ocupado} onClick={() => setConfirmarReabrir(true)}>
+                <LockOpen size={15} /> Reabrir para edição
+              </button>
+            )}
+          </div>
+        )}
+        {recuperado && !concluido && (
+          <div className="no-print mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-sol/50 bg-sol-fundo/60 px-4 py-3">
+            <History size={18} className="text-sol shrink-0" />
+            <p className="text-sm flex-1 min-w-[14rem]">
+              Recuperamos o que você tinha escrito neste aparelho e que ainda não estava salvo. Confira e continue; o sistema salva sozinho.
+            </p>
+            <button
+              type="button"
+              className="btn-secundario !py-1.5 text-sm"
+              onClick={() => {
+                apagarCopia(chaveCopia(estudanteId!, formulario.id, idAtual ?? null));
+                setValores((existente.data?.dados as Respostas) ?? {});
+                setSujo(false);
+                setRecuperado(false);
+              }}
+            >
+              Descartar e voltar ao que estava salvo
+            </button>
+          </div>
         )}
       </header>
 
@@ -373,13 +539,74 @@ export default function Preencher() {
           <button className="btn-secundario" disabled={ocupado} onClick={() => salvar("rascunho")}>
             <Save size={16} /> Salvar rascunho
           </button>
-          <button className="btn-primario" disabled={ocupado} onClick={() => salvar("concluido")}>
+          <button className="btn-primario" disabled={ocupado} onClick={() => setConfirmarConclusao(true)}>
             <CheckCircle2 size={16} /> Concluir
           </button>
         </div>
       )}
+      {confirmarConclusao && (
+        <Confirmacao
+          titulo="Concluir o documento?"
+          texto={"Depois de concluído, o documento fica fechado para edição e passa a valer para os próximos passos.\n\nSe você ainda vai mexer, não precisa concluir: o sistema salva o rascunho sozinho."}
+          confirmar="Concluir"
+          voltar="Continuar editando"
+          aoConfirmar={() => {
+            setConfirmarConclusao(false);
+            void salvar("concluido");
+          }}
+          aoVoltar={() => setConfirmarConclusao(false)}
+        />
+      )}
+      {confirmarReabrir && (
+        <Confirmacao
+          titulo="Reabrir para edição?"
+          texto={"O documento volta a ser rascunho e pode ser alterado. A reabertura fica registrada no histórico.\n\nQuando terminar, clique em Concluir de novo."}
+          confirmar="Reabrir"
+          voltar="Cancelar"
+          aoConfirmar={reabrir}
+          aoVoltar={() => setConfirmarReabrir(false)}
+        />
+      )}
+      {falhaAuto && sujo && !concluido && (
+        <div className="no-print fixed inset-x-0 bottom-0 z-30 px-3 pb-3 pointer-events-none">
+          <div role="status" className="pointer-events-auto mx-auto max-w-2xl flex items-center gap-3 rounded-3xl border border-sol bg-sol-fundo px-4 py-3 shadow-card">
+            <CloudOff size={18} className="text-sol shrink-0" />
+            <p className="flex-1 text-sm leading-snug">
+              <span className="font-medium">Sem conexão para salvar.</span> O que você escreveu está guardado neste aparelho e o sistema tenta de novo sozinho.
+            </p>
+          </div>
+        </div>
+      )}
       <Aviso mensagem={aviso} aoFechar={() => setAviso(null)} />
       <Toast mensagem={toast} aoSumir={() => setToast(null)} />
+    </div>
+  );
+}
+
+function Confirmacao({
+  titulo, texto, confirmar, voltar, aoConfirmar, aoVoltar,
+}: {
+  titulo: string;
+  texto: string;
+  confirmar: string;
+  voltar: string;
+  aoConfirmar: () => void;
+  aoVoltar: () => void;
+}) {
+  return (
+    <div className="fixed inset-0 z-50 grid place-items-center bg-tinta/40 p-4" role="alertdialog" aria-modal="true">
+      <div className="card max-w-sm w-full p-6">
+        <h3 className="text-lg font-medium mb-2">{titulo}</h3>
+        <p className="text-sm text-tinta-suave whitespace-pre-line">{texto}</p>
+        <div className="mt-5 flex flex-wrap justify-end gap-2">
+          <button className="btn-secundario" onClick={aoVoltar} autoFocus>
+            {voltar}
+          </button>
+          <button className="btn-primario" onClick={aoConfirmar}>
+            {confirmar}
+          </button>
+        </div>
+      </div>
     </div>
   );
 }
