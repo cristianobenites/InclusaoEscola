@@ -139,9 +139,21 @@ export default function Estudante() {
                     </button>
                   )}
                 </div>
-                <Link to={`/estudantes/${e.id}/preencher/${f.id}`} className="btn-primario !py-2 shrink-0">
-                  <Plus size={16} /> <span className="hidden sm:inline">{ROTULO_NOVO[doc] ?? "Novo"}</span>
-                </Link>
+                {/* Rascunho em andamento: o botão principal continua de onde parou, em vez de abrir um documento em branco
+                    (na Ficha de Observação o rascunho pode ser de qualquer uma das duas variantes) */}
+                {(() => {
+                  // no plano de aula (um por aula) o botão principal é sempre o de criar; os rascunhos seguem na lista abaixo
+                  const rascunho = doPlano ? undefined : doForm.find((r) => r.status === "rascunho");
+                  return rascunho ? (
+                    <Link to={`/estudantes/${e.id}/preencher/${rascunho.formulario_id}/${rascunho.id}`} className="btn-primario !py-2 shrink-0">
+                      <PencilLine size={16} /> Continuar
+                    </Link>
+                  ) : (
+                    <Link to={`/estudantes/${e.id}/preencher/${f.id}`} className="btn-primario !py-2 shrink-0">
+                      <Plus size={16} /> <span className="hidden sm:inline">{ROTULO_NOVO[doc] ?? "Novo"}</span>
+                    </Link>
+                  );
+                })()}
               </div>
               <ul className="mt-4 divide-y divide-papel-borda">
                 {doForm.length === 0 && <li className="py-3 text-sm text-tinta-fraca">Nenhum registro ainda.</li>}
