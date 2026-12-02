@@ -43,7 +43,9 @@ export function descricaoModo(s: Sintese) {
   return s.prompt_versao === "ia" ? `redação por IA (${s.modelo})` : "modo regras, sem redação por IA";
 }
 
-export default function SinteseIA({ estudanteId, respostas, aoErro, aoOk }: { estudanteId: string; respostas: Resposta[]; aoErro: (m: string) => void; aoOk: (m: string) => void }) {
+export default function SinteseIA({ estudanteId, respostas, aoErro, aoOk, somenteLeitura = false }: { estudanteId: string; respostas: Resposta[]; aoErro: (m: string) => void; aoOk: (m: string) => void
+  somenteLeitura?: boolean;
+}) {
   const qc = useQueryClient();
   const navegar = useNavigate();
   const { perfil } = useAuth();
@@ -129,7 +131,7 @@ export default function SinteseIA({ estudanteId, respostas, aoErro, aoOk }: { es
             <Requisito ok={temEstudo} texto="Estudo de Caso concluído (opcional, melhora a proposta)" />
           </ul>
         </div>
-        <button className="btn-primario shrink-0" onClick={gerar} disabled={ocupado || !temFicha || !temFamilia}>
+        <button className="btn-primario shrink-0" onClick={gerar} disabled={ocupado || !temFicha || !temFamilia || somenteLeitura}>
           <Sparkles size={16} /> {ocupado ? "Gerando…" : lista.length ? "Gerar de novo" : "Gerar síntese"}
         </button>
       </div>
@@ -168,7 +170,7 @@ export default function SinteseIA({ estudanteId, respostas, aoErro, aoOk }: { es
           {s.saida.aviso && <p className="text-xs rounded-2xl bg-sol-fundo text-sol px-3.5 py-2">{s.saida.aviso}</p>}
           <p className="text-sm leading-relaxed">{s.saida.resumo}</p>
           <div className="flex flex-wrap gap-2">
-            <button className="btn-primario" onClick={criarRascunho} disabled={ocupado}>
+            <button className="btn-primario" onClick={criarRascunho} disabled={ocupado || somenteLeitura}>
               <FileSignature size={16} /> Criar rascunho do Documento Unificado com esta proposta
             </button>
             {docEquipe ? (

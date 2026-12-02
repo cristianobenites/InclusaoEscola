@@ -1,5 +1,5 @@
 import { NavLink, Outlet, useNavigate } from "react-router-dom";
-import { Users, FileText, LogOut, Settings, UserRound, ShieldAlert } from "lucide-react";
+import { Users, FileText, LogOut, Settings, UserRound, ShieldAlert, Eye, Undo2 } from "lucide-react";
 import { useAuth } from "@/contexts/Auth";
 import { NOME_PAPEL } from "@/lib/tipos";
 import { registrar } from "@/lib/auditoria";
@@ -13,7 +13,7 @@ const itens = [
 ];
 
 export default function Layout() {
-  const { perfil, sair } = useAuth();
+  const { perfil, sair, verComo, sairVerComo } = useAuth();
   const navegar = useNavigate();
 
   return (
@@ -25,7 +25,7 @@ export default function Layout() {
             <img src="/marca-instituto.svg" alt="Instituto Inclusão na Escola" className="h-9 sm:hidden" />
           </NavLink>
           <nav className="flex items-center gap-0.5 sm:gap-1 sm:ml-2">
-            {itens.filter((i) => !i.soAdmin || perfil?.papel === "superadmin" || perfil?.papel === "gestao").map(({ para, rotulo, curto, Icone }) => (
+            {itens.filter((i) => !i.soAdmin || (!verComo && (perfil?.papel === "superadmin" || perfil?.papel === "gestao"))).map(({ para, rotulo, curto, Icone }) => (
               <NavLink
                 key={para}
                 to={para}
@@ -46,7 +46,10 @@ export default function Layout() {
           <div className="ml-auto flex items-center gap-1 sm:gap-3">
             {perfil && (
               <NavLink
-                to="/perfil"
+                to={verComo ? "#" : "/perfil"}
+                onClick={(e) => {
+                  if (verComo) e.preventDefault();
+                }}
                 title="Meu perfil"
                 className={({ isActive }) =>
                   clsx(
@@ -80,8 +83,29 @@ export default function Layout() {
           </div>
         </div>
       </header>
+      {verComo && (
+        <div className="no-print sticky top-16 z-10 border-b border-sol/60 bg-sol-fundo">
+          <div className="mx-auto max-w-6xl px-3 sm:px-4 py-2.5 flex flex-wrap items-center gap-x-3 gap-y-2">
+            <Eye size={18} className="text-sol shrink-0" />
+            <p className="text-sm flex-1 min-w-[14rem] leading-snug">
+              <span className="font-medium">Vendo como {verComo.perfil.nome}</span>
+              <span className="text-tinta-suave"> · {NOME_PAPEL[verComo.perfil.papel]} · {verComo.estudantes.length} estudante{verComo.estudantes.length === 1 ? "" : "s"} visíve{verComo.estudantes.length === 1 ? "l" : "is"}. Só leitura: nada pode ser alterado.</span>
+            </p>
+            <button
+              type="button"
+              className="btn-primario !py-1.5 text-sm"
+              onClick={() => {
+                sairVerComo();
+                navegar("/admin", { replace: true });
+              }}
+            >
+              <Undo2 size={15} /> Voltar ao meu acesso
+            </button>
+          </div>
+        </div>
+      )}
       <main className="mx-auto w-full max-w-6xl px-4 py-6 sm:py-8 flex-1">
-        {perfil?.trocar_senha && (
+        {perfil?.trocar_senha && !verComo && (
           <div className="no-print mb-5 flex flex-wrap items-center gap-3 rounded-2xl border border-sol/50 bg-sol-fundo/50 px-4 py-3">
             <ShieldAlert size={18} className="text-sol shrink-0" />
             <p className="text-sm flex-1 min-w-[14rem]">

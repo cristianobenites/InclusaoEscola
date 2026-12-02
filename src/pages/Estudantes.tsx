@@ -9,7 +9,7 @@ import Aviso from "@/components/Aviso";
 import clsx from "clsx";
 
 export default function Estudantes() {
-  const { perfil } = useAuth();
+  const { perfil, verComo } = useAuth();
   const qc = useQueryClient();
   const [busca, setBusca] = useState("");
   // Filtros ficam no endereço (?municipio=&escola=&docs=): ao voltar da página do estudante, a lista
@@ -71,23 +71,32 @@ export default function Estudantes() {
     queryFn: async () => (await supabase.from("turmas").select("*").order("nome")).data as Turma[],
   });
 
+  // Ver como: a administração enxerga tudo; a tela mostra só o que a pessoa enxerga
+  const escolasVisiveis = useMemo(
+    () => (verComo ? (escolas.data ?? []).filter((x) => verComo.escolas.includes(x.id)) : escolas.data ?? []),
+    [escolas.data, verComo],
+  );
+  const estudantesVisiveis = useMemo(
+    () => (verComo ? (estudantes.data ?? []).filter((x) => verComo.estudantes.includes(x.id)) : estudantes.data ?? []),
+    [estudantes.data, verComo],
+  );
   const nomeEscola = new Map((escolas.data ?? []).map((s) => [s.id, s.nome]));
-  const variasEscolas = (escolas.data?.length ?? 0) > 1;
-  const semEscola = escolas.isSuccess && (escolas.data?.length ?? 0) === 0;
+  const variasEscolas = escolasVisiveis.length > 1;
+  const semEscola = escolas.isSuccess && escolasVisiveis.length === 0;
 
   const municipioDaEscola = new Map((escolas.data ?? []).map((s) => [s.id, s.municipio_id]));
-  const variosMunicipios = new Set((escolas.data ?? []).map((s) => s.municipio_id)).size > 1;
-  const escolasDoFiltro = (escolas.data ?? []).filter((s) => !fMunicipio || s.municipio_id === fMunicipio);
+  const variosMunicipios = new Set(escolasVisiveis.map((s) => s.municipio_id)).size > 1;
+  const escolasDoFiltro = escolasVisiveis.filter((s) => !fMunicipio || s.municipio_id === fMunicipio);
   const situacao = (id: string) => docs.data?.get(id) ?? {};
 
   // quantos estudantes cada escola tem (para mostrar no seletor)
   const porEscola = useMemo(() => {
     const m = new Map<string, number>();
-    for (const e of estudantes.data ?? []) m.set(e.escola_id, (m.get(e.escola_id) ?? 0) + 1);
+    for (const e of estudantesVisiveis) m.set(e.escola_id, (m.get(e.escola_id) ?? 0) + 1);
     return m;
-  }, [estudantes.data]);
+  }, [estudantesVisiveis]);
 
-  const lista = (estudantes.data ?? []).filter((e) => {
+  const lista = estudantesVisiveis.filter((e) => {
     if (fMunicipio && municipioDaEscola.get(e.escola_id) !== fMunicipio) return false;
     if (fEscola && e.escola_id !== fEscola) return false;
     if (fDocs) {
@@ -111,9 +120,11 @@ export default function Estudantes() {
             {perfil ? QUEM_APARECE[perfil.papel] : ""} O nome fica guardado à parte e nunca vai para a IA.
           </p>
         </div>
-        <button className="btn-primario" onClick={() => setAbrirNovo(true)} disabled={semEscola}>
-          <Plus size={16} /> Novo estudante
-        </button>
+        {!verComo && (
+          <button className="btn-primario" onClick={() => setAbrirNovo(true)} disabled={semEscola}>
+            <Plus size={16} /> Novo estudante
+          </button>
+        )}
       </div>
 
       {semEscola && (
@@ -140,7 +151,7 @@ export default function Estudantes() {
         {variosMunicipios && (
           <select className="campo" value={fMunicipio} onChange={(e) => mudarFiltro("municipio", e.target.value)} aria-label="Filtrar por município">
             <option value="">Todos os municípios</option>
-            {(municipios.data ?? []).map((m) => (
+            {(municipios.data ?? []).filter((m) => escolasVisiveis.some((x) => x.municipio_id === m.id)).map((m) => (
               <option key={m.id} value={m.id}>
                 {m.nome}
               </option>
@@ -164,10 +175,10 @@ export default function Estudantes() {
           <option value="nenhum">Sem nenhum documento</option>
         </select>
       </div>
-      {!estudantes.isLoading && (estudantes.data?.length ?? 0) > 0 && (
+      {!estudantes.isLoading && estudantesVisiveis.length > 0 && (
         <div className="flex flex-wrap items-center gap-x-4 gap-y-1 mb-4 text-xs text-tinta-fraca">
           <span>
-            {filtrando ? `${lista.length} de ${estudantes.data!.length} estudantes` : `${lista.length} estudante${lista.length === 1 ? "" : "s"}`}
+            {filtrando ? `${lista.length} de ${estudantesVisiveis.length} estudantes` : `${lista.length} estudante${lista.length === 1 ? "" : "s"}`}
           </span>
           {filtrando && (
             <button
