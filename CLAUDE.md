@@ -164,3 +164,10 @@ Relato da Silvia (áudio de 02/12): na oficina, professoras clicavam em salvar e
 - **Página do estudante**: quando há rascunho daquele documento, o botão principal vira "Continuar" (antes abria um documento em branco e a pessoa achava que tinha perdido tudo).
 - O Estudo de Caso da professora do relato (EST-BB2F5A) NÃO foi reaberto por mim: o modo automático barrou alterar o banco de produção. Depois do deploy, quem preencheu ou a equipe reabre pelo botão.
 
+## Lista de estudantes: filtro por escola e situação dos documentos (2026-12-02)
+
+Pedido do usuário: quem enxerga várias escolas precisa escolher a escola para ler os formulários preenchidos.
+- `Estudantes.tsx`: filtros de **município** (só aparece quando a pessoa enxerga mais de um), **escola** (só com mais de uma escola; mostra a quantidade de estudantes de cada) e **situação dos documentos** (com documento concluído / com rascunho em andamento / sem nenhum documento), além da busca. Os filtros ficam no endereço (`?municipio=&escola=&docs=`), então continuam ao voltar da página do estudante; "Limpar filtros" e a contagem "X de Y estudantes".
+- Cada cartão mostra selos dos quatro documentos (Ficha, Entrevista, Estudo de Caso, PAEE e PEI): verde = concluído, amarelo = rascunho, cinza = não iniciado. A ficha da creche conta como Ficha. Vêm de uma consulta leve (`respostas`: estudante, documento, situação; a regra de acesso vale), invalidada ao salvar no `Preencher`.
+- Print com várias escolas sem dados reais: rodar `scripts/simula-lista-escolas.js` no Playwright (superadmin fictício, dois municípios, quatro escolas, nada é gravado).
+

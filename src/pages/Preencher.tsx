@@ -296,6 +296,7 @@ export default function Preencher() {
       setFalhaAuto(false);
       setRecuperado(false);
       qc.invalidateQueries({ queryKey: ["respostas", estudanteId] });
+      qc.invalidateQueries({ queryKey: ["situacao-documentos"] });
       if (status === "concluido") {
         qc.removeQueries({ queryKey: ["resposta", id] });
         navegar(`/estudantes/${estudanteId}`);
@@ -356,6 +357,7 @@ export default function Preencher() {
     registrar("documento.reabriu", `respostas:${id}`, { formulario: formulario!.id, estudante: estudanteId });
     qc.setQueryData(["resposta", respostaId], (r: Resposta | undefined) => (r ? { ...r, status: "rascunho" } : r));
     qc.invalidateQueries({ queryKey: ["respostas", estudanteId] });
+    qc.invalidateQueries({ queryKey: ["situacao-documentos"] });
     setToast("Documento reaberto para edição. Quando terminar, clique em Concluir de novo.");
   }
 
