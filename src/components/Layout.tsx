@@ -3,6 +3,7 @@ import { Users, FileText, LogOut, Settings, UserRound, ShieldAlert } from "lucid
 import { useAuth } from "@/contexts/Auth";
 import { NOME_PAPEL } from "@/lib/tipos";
 import { registrar } from "@/lib/auditoria";
+import { apagarTodasAsCopias } from "@/lib/rascunhoLocal";
 import clsx from "clsx";
 
 const itens = [
@@ -68,6 +69,7 @@ export default function Layout() {
               title="Sair do sistema"
               onClick={async () => {
                 await registrar("acesso.logout");
+                apagarTodasAsCopias();
                 navegar("/entrar", { replace: true });
                 await sair();
               }}

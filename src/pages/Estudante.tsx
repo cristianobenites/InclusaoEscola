@@ -103,9 +103,16 @@ export default function Estudante() {
                   <h2 className="text-base sm:text-lg leading-tight">{f.titulo}</h2>
                   <p className="text-xs text-tinta-fraca mt-0.5">versão {f.versao}</p>
                 </div>
-                <Link to={`/estudantes/${e.id}/preencher/${f.id}`} className="btn-primario !py-2 shrink-0">
-                  <Plus size={16} /> <span className="hidden sm:inline">{ROTULO_NOVO[f.id] ?? "Novo"}</span>
-                </Link>
+                {/* Rascunho em andamento: o botão principal continua de onde parou, em vez de abrir um documento em branco */}
+                {doForm.find((r) => r.status === "rascunho") ? (
+                  <Link to={`/estudantes/${e.id}/preencher/${f.id}/${doForm.find((r) => r.status === "rascunho")!.id}`} className="btn-primario !py-2 shrink-0">
+                    <PencilLine size={16} /> Continuar
+                  </Link>
+                ) : (
+                  <Link to={`/estudantes/${e.id}/preencher/${f.id}`} className="btn-primario !py-2 shrink-0">
+                    <Plus size={16} /> <span className="hidden sm:inline">{ROTULO_NOVO[f.id] ?? "Novo"}</span>
+                  </Link>
+                )}
               </div>
               <ul className="mt-4 divide-y divide-papel-borda">
                 {doForm.length === 0 && <li className="py-3 text-sm text-tinta-fraca">Nenhum registro ainda.</li>}
