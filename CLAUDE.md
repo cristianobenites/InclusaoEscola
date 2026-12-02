@@ -166,7 +166,19 @@ Origem: em 30/11 a Silvia mandou os exercícios em papel da formação de Santa 
 - Estudante de exemplo criado em EMEF Piloto: "Nicolas (exemplo da formação de novembro)", turma Berçário, com a ficha de creche concluída (respostas de um grupo da formação). Apagar antes de piloto real, como os demais exemplos.
 - Os textos de ajuda e os exemplos da ficha são proposta minha a partir da folha da Silvia e das melhores respostas dos grupos: pedir a revisão dela.
 - Transcrições das 9 folhas da formação: `conhecimento/exemplos-professores/santa-maria-2026-11/` (fora do git). Ainda NÃO carregadas na base da IA.
-- Teste no navegador com login: `node <scratchpad>/sessao-teste.cjs` abre sessão da conta de teste fictícia por script e gera `.playwright-mcp/entra-teste.js` (não se digita senha em tela).
+- Teste no navegador com login: `node scripts/sessao-teste.cjs` abre sessão da conta de teste fictícia por script e gera `.playwright-mcp/entra-teste.js` (não se digita senha em tela).
+
+## Plano de aula com DUA (2026-11-30)
+
+Origem: a outra folha da formação da Silvia, "Planejando com o DUA" (casos fictícios Beatriz, 3º ano, e Lucas, 5º ano). O fluxo do sistema acabava no Documento Unificado; faltava o passo seguinte, a aula.
+- Formulário novo `plano-aula-dua.v1.json`: a aula (data, professor, componente e tema, objetivo/habilidade da BNCC), ponto de partida (tabelas de potencialidades e de barreiras que a aula elimina), os três princípios do DUA (engajamento, representação, ação e expressão), recursos, avaliação, apoio individual e o checklist da folha. É o único documento feito várias vezes por estudante (um por aula).
+- **Página do estudante**: cartão "Plano de aula com DUA" depois da síntese, em largura inteira. Constante `PLANO_AULA` em `src/formularios/index.ts`.
+- **Sugestões** (`supabase/functions/sintese/plano.ts`, ação `acao: "plano_aula"`): o professor escreve componente, tema e objetivo e pede as sugestões. A função lê o último Estudo de Caso, Documento Unificado, Ficha (qualquer variante) e Entrevista concluídos, pseudonimiza, monta uma base por regras e, com IA, redige cada campo PARA O TEMA DA AULA. Regras do prompt: objetivo igual para todos, nada de atividade à parte, estratégias para a turma toda, pelo menos uma potencialidade usada, barreira do contexto, sem linguagem clínica, sem nomes, fonte em cada justificativa. Sem IA, a base por regras é genérica (não conhece o tema) e o aviso diz isso. Grava em `sinteses_ia` com `tipo = 'plano-aula'` (migração 0014), auditoria `plano.sugeriu` e `plano.usou_sugestao`.
+- **Tela** (`PreparaPlano.tsx` + `Preencher.tsx`): cartão "Sugestões para esta aula" e as mesmas caixas "Usar / Dispensar" do Estudo de Caso (`CaixaSugestao`). A sugestão é de UM plano, então o id fica no próprio rascunho (`dados._sugestao_plano`), não "a última do estudante". Não há "Outra sugestão" por campo no plano (só no Estudo de Caso); para refazer, "Sugerir de novo".
+- Medido em 30/11 com o caso Sofia (aula de frações): 19 s, 8 campos sugeridos, aula construída em torno do interesse dela por culinária.
+- Campos de texto e células de tabela agora crescem com o conteúdo (`[field-sizing:content]`; em navegador sem suporte continuam com rolagem). Tabela de duas colunas usa 2fr/3fr.
+- Exemplo deixado em produção: plano de aula concluído no caso "Sofia (exemplo da formação de 13/10)".
+- Pede o aval do Vinicius antes de ir ao ar: muda o fluxo do produto (novo documento depois do PAEE e PEI). PR empilhado sobre o da ficha de creche.
 
 ## Salvamento: dados que "se perdiam" e documento concluído sem querer (2026-12-02)
 

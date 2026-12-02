@@ -4,7 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Save, CheckCircle2, Printer, Sparkles, LockOpen, History, CloudOff } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/Auth";
-import { FICHA, FICHA_INFANTIL, acharFormulario, ehFicha } from "@/formularios";
+import { FICHA, FICHA_INFANTIL, PLANO_AULA, acharFormulario, ehFicha } from "@/formularios";
 import type { Respostas } from "@/formularios/tipos";
 import type { Resposta } from "@/lib/tipos";
 import FormularioGuiado, { preenchida } from "@/components/FormularioGuiado";
@@ -17,6 +17,7 @@ import { preencherEstudoDeCaso, preencherDocumentoUnificado } from "@/lib/preenc
 import type { Sintese } from "@/components/SinteseIA";
 import { apagarCopia, chaveCopia, gravarCopia, lerCopia, mesmoConteudo } from "@/lib/rascunhoLocal";
 import PreparaEstudo, { CaixaSugestao, LIMITE_OUTRA_SUGESTAO, aplicar, pendentes, type SugestaoEstudo } from "@/components/PreparaEstudo";
+import PreparaPlano, { type SugestaoPlano } from "@/components/PreparaPlano";
 
 export default function Preencher() {
   const { id: estudanteId, formularioId, respostaId } = useParams();
@@ -68,7 +69,54 @@ export default function Preencher() {
       return ((data ?? []) as unknown as SugestaoEstudo[])[0] ?? null;
     },
   });
-  const sugPendentes = pendentes(formularioId === "estudo-de-caso" ? sugestaoEstudo.data : null, valores);
+
+  // Plano de aula com DUA: a sugestão é de UM plano (a aula que o professor descreveu), por isso o id
+  // dela fica guardado no próprio rascunho (_sugestao_plano), e não "a última do estudante".
+  const ehPlano = formularioId === PLANO_AULA;
+  const idSugestaoPlano = typeof valores._sugestao_plano === "string" ? valores._sugestao_plano : null;
+  const sugestaoPlano = useQuery({
+    queryKey: ["sugestao-plano", idSugestaoPlano],
+    enabled: ehPlano && !!idSugestaoPlano,
+    queryFn: async () => {
+      const { data } = await supabase.from("sinteses_ia").select("*").eq("id", idSugestaoPlano!).maybeSingle();
+      return (data as unknown as SugestaoPlano) ?? null;
+    },
+  });
+  // o plano precisa de algo já concluído sobre o estudante para ter de onde sugerir
+  const baseDoPlano = useQuery({
+    queryKey: ["base-plano", estudanteId],
+    enabled: ehPlano,
+    queryFn: async () => {
+      const { data } = await supabase.from("respostas").select("formulario_id").eq("estudante_id", estudanteId!).eq("status", "concluido").in("formulario_id", ["estudo-de-caso", "documento-unificado", FICHA, FICHA_INFANTIL]);
+      return (data ?? []).length > 0;
+    },
+  });
+
+  // sugestões ativas no formulário aberto (Estudo de Caso ou Plano de aula)
+  const sugAtiva = (ehPlano ? sugestaoPlano.data : formularioId === "estudo-de-caso" ? sugestaoEstudo.data : null) as SugestaoEstudo | null | undefined;
+  const sugPendentes = pendentes(sugAtiva, valores);
+
+  async function gerarSugestoesPlano() {
+    setPreparando(true);
+    try {
+      const { data, error } = await supabase.functions.invoke("sintese", { body: { acao: "plano_aula", estudante_id: estudanteId, dados: valores } });
+      if (error) throw new Error(error.message);
+      if (data?.erro) throw new Error(data.erro);
+      qc.setQueryData(["sugestao-plano", data.id], { id: data.id, criado_em: data.criado_em, modelo: data.modelo ?? "regras-v1", prompt_versao: data.modo, saida: data.saida });
+      // nova geração: as dispensas antigas deixam de valer
+      setValores((atual) => {
+        const { _dispensadas: _fora, ...resto } = atual;
+        void _fora;
+        return { ...resto, _sugestao_plano: data.id };
+      });
+      setSujo(true);
+      setToast(data.modo === "ia" ? "Sugestões prontas para esta aula. Você decide o que usar." : "Sugestões montadas a partir dos documentos do estudante (sem redação por IA). Ajuste ao tema da aula.");
+    } catch (err) {
+      setAviso("Não foi possível sugerir o plano: " + (err as Error).message);
+    } finally {
+      setPreparando(false);
+    }
+  }
 
   async function gerarSugestoesEstudo() {
     setPreparando(true);
@@ -93,15 +141,15 @@ export default function Preencher() {
     }
   }
   function usarSugestao(ids: string[]) {
-    const s = sugestaoEstudo.data;
+    const s = sugAtiva;
     if (!s || !ids.length) return;
     setValores((atual) => {
-      const novo: Respostas = { ...atual, _sugestao: s.id };
+      const novo: Respostas = ehPlano ? { ...atual } : { ...atual, _sugestao: s.id };
       for (const id of ids) novo[id] = aplicar(atual[id], s.saida.campos[id]);
       return novo;
     });
     setSujo(true);
-    registrar("estudo.usou_sugestao", `sinteses_ia:${s.id}`, { campos: ids });
+    registrar(ehPlano ? "plano.usou_sugestao" : "estudo.usou_sugestao", `sinteses_ia:${s.id}`, { campos: ids });
   }
   // Outra sugestão só para um campo (com orientação opcional da equipe) e volta à anterior
   async function outraSugestao(campo: string, orientacao: string, voltar = false) {
@@ -472,6 +520,17 @@ export default function Preencher() {
           aoUsarTodas={() => usarSugestao(Object.keys(sugPendentes))}
         />
       )}
+      {!concluido && ehPlano && (
+        <PreparaPlano
+          temBase={!!baseDoPlano.data}
+          temAula={typeof valores.componente === "string" && !!valores.componente.trim() && typeof valores.objetivo === "string" && !!valores.objetivo.trim()}
+          sugestao={sugestaoPlano.data ?? null}
+          ocupado={preparando}
+          qtdPendentes={Object.keys(sugPendentes).length}
+          aoGerar={gerarSugestoesPlano}
+          aoUsarTodas={() => usarSugestao(Object.keys(sugPendentes))}
+        />
+      )}
       {!concluido && formulario.id === "documento-unificado" && (
         <div className="no-print card p-4 sm:p-5 mb-6 flex flex-wrap items-center gap-3 bg-sol-fundo/50">
           <Sparkles size={20} className="text-sol shrink-0" />
@@ -512,12 +571,12 @@ export default function Preencher() {
           p.id in sugPendentes ? (
             <CaixaSugestao
               valor={sugPendentes[p.id]}
-              porque={sugestaoEstudo.data?.saida.justificativas?.[p.id]?.porque}
-              fonte={sugestaoEstudo.data?.saida.justificativas?.[p.id]?.fonte}
+              porque={sugAtiva?.saida.justificativas?.[p.id]?.porque}
+              fonte={sugAtiva?.saida.justificativas?.[p.id]?.fonte}
               aoUsar={() => usarSugestao([p.id])}
               aoDispensar={() => dispensarSugestao(p.id)}
-              aoOutra={sugestaoEstudo.data?.prompt_versao === "ia" ? (o) => outraSugestao(p.id, o) : undefined}
-              aoVoltar={() => outraSugestao(p.id, "", true)}
+              aoOutra={!ehPlano && sugestaoEstudo.data?.prompt_versao === "ia" ? (o) => outraSugestao(p.id, o) : undefined}
+              aoVoltar={ehPlano ? undefined : () => outraSugestao(p.id, "", true)}
               restantes={LIMITE_OUTRA_SUGESTAO - (sugestaoEstudo.data?.saida.regeracoes?.[p.id] ?? 0)}
               temAnterior={(sugestaoEstudo.data?.saida.historico?.[p.id]?.length ?? 0) > 0}
             />

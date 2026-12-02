@@ -25,7 +25,7 @@ const LIMITE_POR_CAMPO = 3;
 const JUST_IA: Just = { porque: "Redigido pela IA a partir do que foi registrado na Ficha de Observação e na Entrevista com a Família.", fonte: { titulo: "Ficha de Observação e Entrevista com a Família", pagina: null } };
 
 // Os guias do Instituto estão na base com o nome do arquivo ("03 estudo de caso"); mostramos o nome de verdade.
-function nomeFonte(titulo: string): string {
+export function nomeFonte(titulo: string): string {
   const t = titulo.toLowerCase();
   if (/^\d\d /.test(t)) {
     if (t.includes("ficha")) return "Guia do Instituto: Ficha de Observação";
@@ -124,7 +124,7 @@ export async function sugerirEstudoDeCaso(sb: any, quemId: string, corpo: { estu
 }
 
 // Mantém só valores válidos para o formulário (opções exatas, "Outro: ..." quando permitido, linhas de tabela).
-function validar(d: Dados, perguntas: Pergunta[]): Dados {
+export function validar(d: Dados, perguntas: Pergunta[]): Dados {
   const out: Dados = {};
   for (const p of perguntas) {
     const v = d[p.id];

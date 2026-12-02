@@ -10,15 +10,16 @@ import estudoV1 from "./estudo-de-caso.v1.json";
 import estudoV2 from "./estudo-de-caso.v2.json";
 import estudoV3 from "./estudo-de-caso.v3.json";
 import unificadoV1 from "./documento-unificado.v1.json";
+import planoAulaV1 from "./plano-aula-dua.v1.json";
 
 // Todas as versões ficam disponíveis (respostas antigas abrem na versão em que foram feitas);
 // a lista de preenchimento usa sempre a versão mais nova de cada formulário.
 export const TODAS_VERSOES: Formulario[] = [
-  fichaV1, fichaV2, fichaV3, fichaInfantilV1, entrevistaV1, entrevistaV2, entrevistaV3, estudoV1, estudoV2, estudoV3, unificadoV1,
+  fichaV1, fichaV2, fichaV3, fichaInfantilV1, entrevistaV1, entrevistaV2, entrevistaV3, estudoV1, estudoV2, estudoV3, unificadoV1, planoAulaV1,
 ] as Formulario[];
 
 // Ordem em que aparecem na página "Modelos"
-const ORDEM = ["ficha-observacao", "ficha-observacao-infantil", "entrevista-familia", "estudo-de-caso", "documento-unificado"];
+const ORDEM = ["ficha-observacao", "ficha-observacao-infantil", "entrevista-familia", "estudo-de-caso", "documento-unificado", "plano-aula-dua"];
 
 export const FORMULARIOS: Formulario[] = ORDEM.map((id) => acharFormulario(id)!).filter(Boolean);
 
@@ -39,3 +40,7 @@ export const ehFicha = (id: string | null | undefined) => id === FICHA || id ===
 
 /** Documentos que aparecem na página de cada estudante, na ordem do fluxo. */
 export const DOCUMENTOS_DO_ESTUDANTE = ["ficha-observacao", "entrevista-familia", "estudo-de-caso", "documento-unificado"];
+
+/** Plano de aula com DUA (pedido de 30/11, a partir da folha "Planejando com o DUA" da formação):
+ *  vem depois do PAEE e PEI e pode ser feito várias vezes, um por aula. */
+export const PLANO_AULA = "plano-aula-dua";

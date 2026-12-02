@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Link, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { ArrowLeft, ClipboardList, MessageCircleHeart, Plus, FileCheck2, PencilLine, FolderSearch, FileSignature } from "lucide-react";
+import { ArrowLeft, ClipboardList, MessageCircleHeart, Plus, FileCheck2, PencilLine, FolderSearch, FileSignature, Presentation } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import type { Estudante as TEstudante, Resposta } from "@/lib/tipos";
-import { DOCUMENTOS_DO_ESTUDANTE, FICHA, FICHA_INFANTIL, acharFormulario, ehFicha } from "@/formularios";
+import { DOCUMENTOS_DO_ESTUDANTE, FICHA, FICHA_INFANTIL, PLANO_AULA, acharFormulario, ehFicha } from "@/formularios";
 import SinteseIA from "@/components/SinteseIA";
 import EquipeEstudante from "@/components/EquipeEstudante";
 import Aviso from "@/components/Aviso";
@@ -16,18 +16,21 @@ const ICONE: Record<string, typeof ClipboardList> = {
   "entrevista-familia": MessageCircleHeart,
   "estudo-de-caso": FolderSearch,
   "documento-unificado": FileSignature,
+  "plano-aula-dua": Presentation,
 };
 const COR_ICONE: Record<string, string> = {
   "ficha-observacao": "bg-marca-suave text-marca",
   "entrevista-familia": "bg-rosa-suave text-rosa",
   "estudo-de-caso": "bg-verde-suave text-verde",
   "documento-unificado": "bg-sol-fundo text-sol",
+  "plano-aula-dua": "bg-marca-fundo text-marca-forte",
 };
 const ROTULO_NOVO: Record<string, string> = {
   "ficha-observacao": "Nova observação",
   "entrevista-familia": "Nova conversa",
   "estudo-de-caso": "Novo estudo",
   "documento-unificado": "Novo plano",
+  "plano-aula-dua": "Novo plano de aula",
 };
 
 // Qual ficha de observação oferecer primeiro: a da Educação Infantil e creche para crianças de até 5 anos
@@ -103,13 +106,16 @@ export default function Estudante() {
       <EquipeEstudante estudanteId={e.id} aoErro={setAviso} aoOk={setToast} />
 
       <div className="grid gap-4 lg:grid-cols-2">
-        {DOCUMENTOS_DO_ESTUDANTE.map((doc) => {
+        {[...DOCUMENTOS_DO_ESTUDANTE, null, PLANO_AULA].map((doc) => {
+          // a síntese (proposta de PAEE e PEI) fica entre os quatro documentos e o plano de aula
+          if (doc === null) return <SinteseIA key="sintese" estudanteId={e.id} respostas={respostas.data ?? []} aoErro={setAviso} aoOk={setToast} />;
           const daFicha = doc === FICHA;
+          const doPlano = doc === PLANO_AULA;
           const f = acharFormulario(daFicha ? fichaAtiva : doc)!;
           const Icone = ICONE[doc] ?? ClipboardList;
           const doForm = (respostas.data ?? []).filter((r) => (daFicha ? ehFicha(r.formulario_id) : r.formulario_id === doc));
           return (
-            <section key={doc} className="card p-5 sm:p-6">
+            <section key={doc} className={`card p-5 sm:p-6 ${doPlano ? "lg:col-span-2" : ""}`}>
               <div className="flex items-start gap-3">
                 <span className={`grid place-items-center w-10 h-10 rounded-2xl shrink-0 ${COR_ICONE[doc] ?? "bg-marca-suave text-marca"}`}>
                   <Icone size={20} />
@@ -117,6 +123,12 @@ export default function Estudante() {
                 <div className="min-w-0 flex-1">
                   <h2 className="text-base sm:text-lg leading-tight">{f.titulo}</h2>
                   <p className="text-xs text-tinta-fraca mt-0.5">versão {f.versao}</p>
+                  {doPlano && (
+                    <p className="text-sm text-tinta-suave mt-1.5 max-w-2xl">
+                      Uma aula para a turma toda, em que o estudante participa com os colegas. Faça um plano por aula; o sistema sugere
+                      o preenchimento a partir do Estudo de Caso.
+                    </p>
+                  )}
                   {daFicha && (
                     <button
                       type="button"
@@ -130,7 +142,8 @@ export default function Estudante() {
                 {/* Rascunho em andamento: o botão principal continua de onde parou, em vez de abrir um documento em branco
                     (na Ficha de Observação o rascunho pode ser de qualquer uma das duas variantes) */}
                 {(() => {
-                  const rascunho = doForm.find((r) => r.status === "rascunho");
+                  // no plano de aula (um por aula) o botão principal é sempre o de criar; os rascunhos seguem na lista abaixo
+                  const rascunho = doPlano ? undefined : doForm.find((r) => r.status === "rascunho");
                   return rascunho ? (
                     <Link to={`/estudantes/${e.id}/preencher/${rascunho.formulario_id}/${rascunho.id}`} className="btn-primario !py-2 shrink-0">
                       <PencilLine size={16} /> Continuar
@@ -170,8 +183,6 @@ export default function Estudante() {
             </section>
           );
         })}
-
-        <SinteseIA estudanteId={e.id} respostas={respostas.data ?? []} aoErro={setAviso} aoOk={setToast} />
       </div>
       <Aviso mensagem={aviso} aoFechar={() => setAviso(null)} />
       <Toast mensagem={toast} aoSumir={() => setToast(null)} />
@@ -184,6 +195,7 @@ function resumoResposta(r: Resposta) {
   const d = r.dados as Record<string, unknown>;
   const partes: string[] = [];
   if (typeof d.data === "string" && d.data) partes.push("data " + formatarData(d.data));
+  if (typeof d.componente === "string" && d.componente) partes.push(d.componente);
   if (typeof d.profissional === "string" && d.profissional) partes.push(d.profissional);
   if (typeof d.familiar === "string" && d.familiar) partes.push("com " + d.familiar);
   if (Array.isArray(d.ambientes) && d.ambientes.length) partes.push(d.ambientes.length + " ambiente(s)");
