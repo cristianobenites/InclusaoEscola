@@ -1,6 +1,8 @@
 import { useMemo, useState, type FormEvent, type ReactNode } from "react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { Plus, KeyRound, Ban, CircleCheck, Pencil, RefreshCw, ChevronDown, ChevronUp, Building2, History } from "lucide-react";
+import { Plus, KeyRound, Ban, CircleCheck, Pencil, RefreshCw, ChevronDown, ChevronUp, Building2, History, Eye } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import type { VisaoDe } from "@/lib/verComo";
 import clsx from "clsx";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/Auth";
@@ -328,6 +330,20 @@ function UsuarioLinha({
   const [escolasIds, setEscolasIds] = useState<string[]>(u.escolas_ids ?? (u.escola_id ? [u.escola_id] : []));
   const [ocupado, setOcupado] = useState(false);
   const precisaEscola = PAPEL_PRECISA_ESCOLA.includes(u.papel);
+  const { entrarVerComo } = useAuth();
+  const navegar = useNavigate();
+  const [abrindoVisao, setAbrindoVisao] = useState(false);
+
+  // "Ver como" (só superadmin): a tela passa a mostrar o que esta pessoa enxerga, em modo só leitura
+  async function verComoEsta() {
+    setAbrindoVisao(true);
+    const { data, error } = await supabase.rpc("admin_ver_como", { p_perfil: u.id });
+    setAbrindoVisao(false);
+    if (error) return aoErro(traduz(error.message));
+    const v = data as VisaoDe;
+    entrarVerComo({ ...v, perfil: { ...v.perfil, trocar_senha: false } });
+    navegar("/estudantes");
+  }
   const semEscola = precisaEscola && (u.escolas_nomes?.length ?? 0) === 0;
 
   async function salvar(e: FormEvent) {
@@ -371,7 +387,18 @@ function UsuarioLinha({
         <td className="px-4 py-3 hidden sm:table-cell text-tinta-suave">
           {u.ultimo_acesso ? formatarDataHora(u.ultimo_acesso) : "nunca entrou"}
         </td>
-        <td className="px-4 py-3 text-right">
+        <td className="px-4 py-3 text-right whitespace-nowrap">
+          {superadmin && !eu && (
+            <button
+              className="btn-fantasma !py-1.5 !px-2.5 mr-1"
+              onClick={verComoEsta}
+              disabled={abrindoVisao}
+              title={`Ver o sistema como ${u.nome} vê (só leitura)`}
+              aria-label={`Ver como ${u.nome}`}
+            >
+              <Eye size={14} /> <span className="hidden sm:inline">{abrindoVisao ? "Abrindo…" : "Ver como"}</span>
+            </button>
+          )}
           <button className="btn-fantasma !py-1.5 !px-2.5" onClick={alternar} aria-expanded={aberto}>
             <Pencil size={14} /> {aberto ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>

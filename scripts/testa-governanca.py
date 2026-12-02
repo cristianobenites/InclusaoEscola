@@ -167,6 +167,18 @@ def main():
     for quem, esp in esperado.items():
         confere(f"estudantes visíveis para {quem}", ve(quem), esp)
 
+    # --- 1b. "Ver como" (migração 0015) mostra exatamente o que cada pessoa enxerga
+    def visao(quem):
+        v = sql(f"select _visao_de({lit(u[quem])}) as v")[0]["v"]
+        return sorted(nomes.get(x, "?") for x in v["estudantes"] if x in nomes)
+    for quem, esp in esperado.items():
+        confere(f"Ver como {quem} mostra os mesmos estudantes", visao(quem), esp)
+    confere("Ver como AEE mostra as duas escolas dela", len(sql(f"select _visao_de({lit(u['aee_ab'])}) as v")[0]["v"]["escolas"]), 2)
+    r = como(u["secretaria"], f"select admin_ver_como({lit(u['regente1_a'])})::text as r")
+    confere("só a administração usa o Ver como (Secretaria não)", isinstance(r, dict) and "erro" in r, True)
+    r = sql("select has_function_privilege('authenticated', '_visao_de(uuid)', 'execute') as x")[0]["x"]
+    confere("a visão interna não é chamável pelo app", r, False)
+
     # --- 2. registros seguem o estudante
     confere("regente 2 NÃO lê respostas do estudante do regente 1", conta("regente2_a", f"select count(*) n from respostas where estudante_id = {lit(s1)}"), 0)
     confere("regente 2 NÃO lê o nome do estudante do regente 1", conta("regente2_a", f"select count(*) n from estudantes_identidade where estudante_id = {lit(s1)}"), 0)

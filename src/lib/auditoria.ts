@@ -36,6 +36,7 @@ export function rotuloAcao(acao: string): string {
     "estudo.outra_sugestao": "Pediu outra sugestão para um campo do Estudo de Caso",
     "tela.abriu_comparacao": "Abriu a comparação equipe x sistema",
     "documento.reabriu": "Reabriu um documento concluído para edição",
+    "admin.ver_como": "Abriu o sistema no modo Ver como",
   };
   if (fixos[acao]) return fixos[acao];
   const [tabela, op] = acao.split(".");

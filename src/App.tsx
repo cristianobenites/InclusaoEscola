@@ -22,8 +22,9 @@ function Protegida({ children }: { children: JSX.Element }) {
 }
 
 function SoAdmin({ children }: { children: JSX.Element }) {
-  const { perfil, carregando } = useAuth();
+  const { perfil, carregando, verComo } = useAuth();
   if (carregando || !perfil) return null;
+  if (verComo) return <Navigate to="/estudantes" replace />;
   if (perfil.papel !== "superadmin" && perfil.papel !== "gestao") return <Navigate to="/estudantes" replace />;
   return children;
 }

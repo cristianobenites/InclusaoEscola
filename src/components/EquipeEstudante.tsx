@@ -28,10 +28,12 @@ export default function EquipeEstudante({
   estudanteId,
   aoErro,
   aoOk,
+  somenteLeitura = false,
 }: {
   estudanteId: string;
   aoErro: (m: string) => void;
   aoOk: (m: string) => void;
+  somenteLeitura?: boolean;
 }) {
   const qc = useQueryClient();
   const [escolhido, setEscolhido] = useState("");
@@ -103,7 +105,7 @@ export default function EquipeEstudante({
                   {NOME_PAPEL[m.papel] ?? m.papel} · {MOTIVO[m.motivo]}
                 </span>
               </span>
-              {m.pode_remover && (
+              {m.pode_remover && !somenteLeitura && (
                 <button
                   type="button"
                   className="grid place-items-center w-6 h-6 rounded-full text-tinta-fraca hover:bg-white hover:text-erro disabled:opacity-60"
@@ -121,7 +123,7 @@ export default function EquipeEstudante({
         </ul>
       )}
 
-      {(colegas.data?.length ?? 0) > 0 && (
+      {(colegas.data?.length ?? 0) > 0 && !somenteLeitura && (
         <div className="mt-4 flex flex-wrap items-end gap-2">
           <div className="min-w-0 flex-1 sm:max-w-sm">
             <label className="rotulo" htmlFor="equipe-incluir">

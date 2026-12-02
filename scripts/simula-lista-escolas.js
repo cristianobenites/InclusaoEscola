@@ -1,5 +1,6 @@
 async (page) => {
-  // Simulação com dados FICTÍCIOS: superadmin vendo dois municípios e quatro escolas. Nada é gravado.
+  // Simulação com dados FICTÍCIOS: superadmin vendo dois municípios e quatro escolas, com usuários
+  // fictícios para o painel e o "Ver como". Nada é gravado. Gravações que chegarem à rede ficam em __escritasSimuladas().
   const UID = '00000000-0000-4000-8000-000000000001';
   const M = [{ id: 'm1', nome: 'Município Piloto', uf: 'SP' }, { id: 'm2', nome: 'Município Exemplo', uf: 'MG' }];
   const S = [
@@ -23,11 +24,21 @@ async (page) => {
     ['e3', 'ficha-observacao', 'rascunho'], ['e0', 'ficha-observacao-infantil', 'concluido'], ['e4', 'ficha-observacao', 'concluido'], ['e4', 'entrevista-familia', 'rascunho'],
     ['e7', 'ficha-observacao', 'rascunho'],
   ].map(([estudante_id, formulario_id, status]) => ({ estudante_id, formulario_id, status }));
+  const U = [
+    { id: UID, nome: 'Ana Souza (teste)', email: 'ana.teste@teste.inclusao.local', papel: 'superadmin', municipio_id: 'm1', municipio: 'Município Piloto', escola_id: null, escola: null, ultimo_acesso: null, criado_em: '2026-09-14T12:00:00Z', bloqueado: false, escolas_ids: [], escolas_nomes: [], trocar_senha: false },
+    { id: 'u2', nome: 'Beatriz Regente (fictício)', email: 'beatriz@teste.inclusao.local', papel: 'professor_regente', municipio_id: 'm2', municipio: 'Município Exemplo', escola_id: 's2', escola: 'EM Jardim das Flores', ultimo_acesso: null, criado_em: '2026-11-20T12:00:00Z', bloqueado: false, escolas_ids: ['s2'], escolas_nomes: ['EM Jardim das Flores'], trocar_senha: true },
+    { id: 'u3', nome: 'Carlos Secretaria (fictício)', email: 'carlos@teste.inclusao.local', papel: 'gestao', municipio_id: 'm2', municipio: 'Município Exemplo', escola_id: null, escola: null, ultimo_acesso: null, criado_em: '2026-11-20T12:00:00Z', bloqueado: false, escolas_ids: [], escolas_nomes: [], trocar_senha: false },
+  ];
+  const VISAO = {
+    u2: { perfil: { id: 'u2', nome: 'Beatriz Regente (fictício)', papel: 'professor_regente', municipio_id: 'm2', escola_id: 's2' }, escolas: ['s2'], estudantes: ['e1', 'e7'] },
+    u3: { perfil: { id: 'u3', nome: 'Carlos Secretaria (fictício)', papel: 'gestao', municipio_id: 'm2', escola_id: null }, escolas: ['s2', 's3', 's4'], estudantes: ['e0', 'e1', 'e2', 'e3', 'e4', 'e6', 'e7'] },
+  };
   const perfil = { id: UID, nome: 'Ana Souza (teste)', papel: 'superadmin', municipio_id: 'm1', escola_id: null, trocar_senha: false };
   const b64 = (o) => btoa(JSON.stringify(o)).replace(/=+$/, '').replace(/\+/g, '-').replace(/\//g, '_');
   const jwt = [b64({ alg: 'HS256', typ: 'JWT' }), b64({ sub: UID, role: 'authenticated', aud: 'authenticated', exp: 4102444800 }), 'simulacao'].join('.');
   const usuario = { id: UID, aud: 'authenticated', role: 'authenticated', email: 'ana.teste@teste.inclusao.local', app_metadata: {}, user_metadata: {}, created_at: '2026-09-14T12:00:00Z' };
   const sessao = { access_token: jwt, token_type: 'bearer', expires_in: 3600, expires_at: 4102444800, refresh_token: 'simulacao', user: usuario };
+  const escritas = [];
   const cors = { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' };
   await page.context().unrouteAll();
   await page.context().route('https://cmuynbifmywajjtbktpw.supabase.co/**', async (route) => {
@@ -37,17 +48,33 @@ async (page) => {
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     if (p.startsWith('/auth/v1/user')) return json(usuario);
     if (p.startsWith('/auth/v1/')) return json({});
-    if (req.method() !== 'GET') return json([], 201);
+    if (p === '/rest/v1/rpc/admin_ver_como') { const corpo = JSON.parse(req.postData() || '{}'); return json(VISAO[corpo.p_perfil]); }
+    if (p === '/rest/v1/rpc/admin_usuarios') return json(U);
+    if (req.method() !== 'GET') { escritas.push(req.method() + ' ' + p); return json([], 201); }
     if (p === '/rest/v1/perfis') return (req.headers()['accept'] || '').includes('vnd.pgrst.object') ? json(perfil) : json([perfil]);
-    if (p === '/rest/v1/estudantes') return json(E);
     if (p === '/rest/v1/escolas') return json(S);
     if (p === '/rest/v1/municipios') return json(M);
-    if (p === '/rest/v1/respostas') return json(R);
+    if (p === '/rest/v1/respostas') {
+      const u = new URL(req.url());
+      const id = (u.searchParams.get('id') || '').replace('eq.', '');
+      const est = (u.searchParams.get('estudante_id') || '').replace('eq.', '');
+      const completas = R.map((r, i) => ({ id: 'r' + i, ...r, formulario_versao: r.formulario_id === 'ficha-observacao-infantil' ? 1 : 3, respondido_por: 'u2', criado_em: '2026-11-25T12:00:00Z', atualizado_em: '2026-11-26T12:00:00Z', dados: { data: '2026-11-25', profissional: 'Beatriz Regente (fictício)', interesses: 'Gosta de música e de histórias.' } }));
+      if (id) { const r = completas.find((x) => x.id === id); return (req.headers()['accept'] || '').includes('vnd.pgrst.object') ? json(r) : json(r ? [r] : []); }
+      if (est) return json(completas.filter((x) => x.estudante_id === est));
+      return json(R);
+    }
+    if (p === '/rest/v1/estudantes' && new URL(req.url()).searchParams.get('id')) {
+      const id = new URL(req.url()).searchParams.get('id').replace('eq.', '');
+      const e = E.find((x) => x.id === id);
+      return (req.headers()['accept'] || '').includes('vnd.pgrst.object') ? json(e) : json(e ? [e] : []);
+    }
+    if (p === '/rest/v1/estudantes') return json(E);
     return json([]);
   });
   await page.goto('http://localhost:8090/entrar');
   await page.evaluate((s) => localStorage.setItem('sb-cmuynbifmywajjtbktpw-auth-token', JSON.stringify(s)), sessao);
   await page.goto('http://localhost:8090/estudantes');
   await page.waitForTimeout(2500);
+  await page.exposeFunction('__escritasSimuladas', () => escritas).catch(() => {});
   return 'simulação ativa';
 }

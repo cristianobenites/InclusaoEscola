@@ -10,6 +10,7 @@ import EquipeEstudante from "@/components/EquipeEstudante";
 import Aviso from "@/components/Aviso";
 import Toast from "@/components/Toast";
 import { registrar } from "@/lib/auditoria";
+import { useAuth } from "@/contexts/Auth";
 
 const ICONE: Record<string, typeof ClipboardList> = {
   "ficha-observacao": ClipboardList,
@@ -34,6 +35,7 @@ export default function Estudante() {
   const { id } = useParams();
   const [aviso, setAviso] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
+  const { verComo } = useAuth();
 
   const estudante = useQuery({
     queryKey: ["estudante", id],
@@ -67,6 +69,17 @@ export default function Estudante() {
 
   if (estudante.isLoading) return <p className="text-sm text-tinta-fraca">Carregando…</p>;
   if (!estudante.data) return <p className="text-sm text-erro">Estudante não encontrado.</p>;
+  if (verComo && !verComo.estudantes.includes(estudante.data.id)) {
+    return (
+      <div className="card p-8 text-center">
+        <p className="font-medium">{verComo.perfil.nome} não enxerga este estudante.</p>
+        <p className="text-sm text-tinta-suave mt-1">No acesso dela, este estudante não aparece.</p>
+        <Link to="/estudantes" className="btn-secundario mt-4 inline-flex">
+          <ArrowLeft size={16} /> Voltar à lista
+        </Link>
+      </div>
+    );
+  }
   const e = estudante.data;
 
   return (
@@ -87,7 +100,7 @@ export default function Estudante() {
         </div>
       </div>
 
-      <EquipeEstudante estudanteId={e.id} aoErro={setAviso} aoOk={setToast} />
+      <EquipeEstudante estudanteId={e.id} aoErro={setAviso} aoOk={setToast} somenteLeitura={!!verComo} />
 
       <div className="grid gap-4 lg:grid-cols-2">
         {FORMULARIOS.map((f) => {
@@ -104,7 +117,7 @@ export default function Estudante() {
                   <p className="text-xs text-tinta-fraca mt-0.5">versão {f.versao}</p>
                 </div>
                 {/* Rascunho em andamento: o botão principal continua de onde parou, em vez de abrir um documento em branco */}
-                {doForm.find((r) => r.status === "rascunho") ? (
+                {verComo ? null : doForm.find((r) => r.status === "rascunho") ? (
                   <Link to={`/estudantes/${e.id}/preencher/${f.id}/${doForm.find((r) => r.status === "rascunho")!.id}`} className="btn-primario !py-2 shrink-0">
                     <PencilLine size={16} /> Continuar
                   </Link>
@@ -133,7 +146,7 @@ export default function Estudante() {
                       </div>
                     </div>
                     <Link to={`/estudantes/${e.id}/preencher/${f.id}/${r.id}`} className="btn-secundario !py-1.5 text-xs">
-                      {r.status === "concluido" ? "Ver" : "Continuar"}
+                      {r.status === "concluido" || verComo ? "Ver" : "Continuar"}
                     </Link>
                   </li>
                 ))}
@@ -142,7 +155,7 @@ export default function Estudante() {
           );
         })}
 
-        <SinteseIA estudanteId={e.id} respostas={respostas.data ?? []} aoErro={setAviso} aoOk={setToast} />
+        <SinteseIA estudanteId={e.id} respostas={respostas.data ?? []} aoErro={setAviso} aoOk={setToast} somenteLeitura={!!verComo} />
       </div>
       <Aviso mensagem={aviso} aoFechar={() => setAviso(null)} />
       <Toast mensagem={toast} aoSumir={() => setToast(null)} />

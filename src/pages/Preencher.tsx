@@ -22,7 +22,7 @@ export default function Preencher() {
   const { id: estudanteId, formularioId, respostaId } = useParams();
   const navegar = useNavigate();
   const qc = useQueryClient();
-  const { perfil } = useAuth();
+  const { perfil, verComo } = useAuth();
   const [valores, setValores] = useState<Respostas>({});
   const [sujo, setSujo] = useState(false);
   const [ocupado, setOcupado] = useState(false);
@@ -243,10 +243,12 @@ export default function Preencher() {
     return () => window.removeEventListener("beforeunload", f);
   }, [sujo]);
 
-  const concluido = existente.data?.status === "concluido";
+  // no modo Ver como tudo é só leitura, como num documento concluído
+  const concluido = existente.data?.status === "concluido" || !!verComo;
   // Quem pode reabrir um documento concluído: quem preencheu e a equipe pedagógica
   const podeReabrir =
     concluido &&
+    !verComo &&
     (existente.data?.respondido_por === perfil?.id || ["superadmin", "gestao", "direcao", "coordenacao", "professor_aee"].includes(perfil?.papel ?? ""));
 
   async function salvar(status: "rascunho" | "concluido", automatico = false) {
@@ -433,7 +435,9 @@ export default function Preencher() {
         </details>
         {concluido && (
           <div className="mt-3 flex flex-wrap items-center gap-3">
-            <p className="chip bg-verde-suave text-tinta">Concluído. Registro fechado para edição.</p>
+            <p className="chip bg-verde-suave text-tinta">
+              {verComo ? (existente.data?.status === "concluido" ? "Concluído." : existente.data ? "Rascunho." : "Documento não iniciado.") + " Modo Ver como: só leitura." : "Concluído. Registro fechado para edição."}
+            </p>
             {podeReabrir && (
               <button type="button" className="no-print btn-secundario !py-1.5 text-sm" disabled={ocupado} onClick={() => setConfirmarReabrir(true)}>
                 <LockOpen size={15} /> Reabrir para edição

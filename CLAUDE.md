@@ -171,3 +171,11 @@ Pedido do usuário: quem enxerga várias escolas precisa escolher a escola para 
 - Cada cartão mostra selos dos quatro documentos (Ficha, Entrevista, Estudo de Caso, PAEE e PEI): verde = concluído, amarelo = rascunho, cinza = não iniciado. A ficha da creche conta como Ficha. Vêm de uma consulta leve (`respostas`: estudante, documento, situação; a regra de acesso vale), invalidada ao salvar no `Preencher`.
 - Print com várias escolas sem dados reais: rodar `scripts/simula-lista-escolas.js` no Playwright (superadmin fictício, dois municípios, quatro escolas, nada é gravado).
 
+## "Ver como" no /admin (2026-12-02)
+
+Pedido do usuário: botão "Ver como" em cada usuário do painel, só para administradores, para ver rápido o sistema como aquela pessoa vê.
+- **Banco** (migração 0015, aplicada em 02/12): `_visao_de(perfil)` (interna, não chamável pelo app) devolve escolas e estudantes que a pessoa enxerga, com a MESMA regra de `vejo_estudante` (0013), escrita para uma pessoa qualquer; `admin_ver_como(perfil)` só para superadmin, registra `admin.ver_como` na auditoria. Se a regra de acesso mudar, mudar `_visao_de` junto: `scripts/testa-governanca.py` confere que as duas batem (53 conferências). Validado em 02/12 contra as 76 pessoas reais: zero diferença em estudantes e escolas.
+- **Tela**: `src/lib/verComo.ts` guarda a visão na aba (`sessionStorage`, fechar a aba encerra) e o cliente do Supabase (`src/lib/supabase.ts`, `global.fetch`) RECUSA toda gravação no modo (tabelas, funções que alteram, funções de IA); só passam leituras e as RPCs de leitura listadas em `RPC_DE_LEITURA`. `Auth.tsx` expõe `perfil` (o da pessoa vista), `perfilReal`, `verComo`, `entrarVerComo`, `sairVerComo`; só vale para superadmin.
+- No modo: faixa amarela "Vendo como Fulana · papel · N estudantes visíveis · Só leitura" com "Voltar ao meu acesso"; lista e filtros só com o que ela enxerga; estudante fora do alcance mostra "Fulana não enxerga este estudante"; documentos abrem só leitura (sem salvar, concluir, reabrir, sugestões); a Administração e o "Meu perfil" não abrem; sem botões de criar.
+- Teste sem login de administrador: `scripts/simula-lista-escolas.js` (superadmin e usuários fictícios; registra em `__escritasSimuladas()` qualquer gravação que chegue à rede: deu zero).
+
