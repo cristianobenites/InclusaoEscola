@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Link, useParams } from "react-router-dom";
+import { Link, useNavigate, useParams } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
 import { ArrowLeft, ClipboardList, MessageCircleHeart, Plus, FileCheck2, PencilLine, FolderSearch, FileSignature } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -9,6 +9,7 @@ import SinteseIA from "@/components/SinteseIA";
 import EquipeEstudante from "@/components/EquipeEstudante";
 import Aviso from "@/components/Aviso";
 import Toast from "@/components/Toast";
+import Confirmacao from "@/components/Confirmacao";
 import { registrar } from "@/lib/auditoria";
 import { useAuth } from "@/contexts/Auth";
 
@@ -36,6 +37,10 @@ export default function Estudante() {
   const [aviso, setAviso] = useState<string | null>(null);
   const [toast, setToast] = useState<string | null>(null);
   const { verComo } = useAuth();
+  const navegar = useNavigate();
+  // "Novo" num documento que já está concluído: na maioria das vezes a pessoa quer corrigir o
+  // concluído (relato de 02/12), então a janela aponta para ele antes de abrir um em branco.
+  const [novoComConcluido, setNovoComConcluido] = useState<{ formId: string; titulo: string; concluidoId: string } | null>(null);
 
   const estudante = useQuery({
     queryKey: ["estudante", id],
@@ -121,8 +126,17 @@ export default function Estudante() {
                   <Link to={`/estudantes/${e.id}/preencher/${f.id}/${doForm.find((r) => r.status === "rascunho")!.id}`} className="btn-primario !py-2 shrink-0">
                     <PencilLine size={16} /> Continuar
                   </Link>
+                ) : doForm.find((r) => r.status === "concluido") ? (
+                  <button
+                    type="button"
+                    className="btn-primario !py-2 shrink-0"
+                    aria-label={ROTULO_NOVO[f.id] ?? "Novo"}
+                    onClick={() => setNovoComConcluido({ formId: f.id, titulo: f.titulo, concluidoId: doForm.find((r) => r.status === "concluido")!.id })}
+                  >
+                    <Plus size={16} /> <span className="hidden sm:inline">{ROTULO_NOVO[f.id] ?? "Novo"}</span>
+                  </button>
                 ) : (
-                  <Link to={`/estudantes/${e.id}/preencher/${f.id}`} className="btn-primario !py-2 shrink-0">
+                  <Link to={`/estudantes/${e.id}/preencher/${f.id}`} className="btn-primario !py-2 shrink-0" aria-label={ROTULO_NOVO[f.id] ?? "Novo"}>
                     <Plus size={16} /> <span className="hidden sm:inline">{ROTULO_NOVO[f.id] ?? "Novo"}</span>
                   </Link>
                 )}
@@ -146,7 +160,7 @@ export default function Estudante() {
                       </div>
                     </div>
                     <Link to={`/estudantes/${e.id}/preencher/${f.id}/${r.id}`} className="btn-secundario !py-1.5 text-xs">
-                      {r.status === "concluido" || verComo ? "Ver" : "Continuar"}
+                      {verComo ? "Ver" : r.status === "concluido" ? "Abrir" : "Continuar"}
                     </Link>
                   </li>
                 ))}
@@ -157,6 +171,22 @@ export default function Estudante() {
 
         <SinteseIA estudanteId={e.id} respostas={respostas.data ?? []} aoErro={setAviso} aoOk={setToast} somenteLeitura={!!verComo} />
       </div>
+      {novoComConcluido && (
+        <Confirmacao
+          titulo="Este documento já está concluído"
+          texto={`Este estudante já tem um documento concluído: ${novoComConcluido.titulo}.
+
+Para corrigir ou completar o que já foi preenchido, abra o documento concluído e toque em "Reabrir para edição".
+
+Comece um novo só se for um registro novo, por exemplo uma nova observação em outro período.`}
+          voltar="Abrir o concluído"
+          confirmar="Começar um novo"
+          destacarVoltar
+          aoVoltar={() => navegar(`/estudantes/${e.id}/preencher/${novoComConcluido.formId}/${novoComConcluido.concluidoId}`)}
+          aoConfirmar={() => navegar(`/estudantes/${e.id}/preencher/${novoComConcluido.formId}`)}
+          aoFechar={() => setNovoComConcluido(null)}
+        />
+      )}
       <Aviso mensagem={aviso} aoFechar={() => setAviso(null)} />
       <Toast mensagem={toast} aoSumir={() => setToast(null)} />
     </div>

@@ -119,7 +119,7 @@ export default function SinteseIA({ estudanteId, respostas, aoErro, aoOk, soment
         <span className="grid place-items-center w-10 h-10 rounded-2xl bg-sol-fundo text-sol shrink-0">
           <Sparkles size={20} />
         </span>
-        <div className="flex-1 min-w-0">
+        <div className="flex-1 min-w-[14rem]">
           <h2 className="text-base sm:text-lg">Síntese: proposta de PAEE e PEI</h2>
           <p className="text-sm text-tinta-suave mt-1">
             Cruza a Ficha de Observação, a Entrevista com a Família e o Estudo de Caso e propõe o Documento Unificado campo a
