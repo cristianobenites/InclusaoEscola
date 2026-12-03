@@ -390,7 +390,7 @@ function UsuarioLinha({
         <td className="px-4 py-3 text-right whitespace-nowrap">
           {superadmin && !eu && (
             <button
-              className="btn-fantasma !py-1.5 !px-2.5 mr-1"
+              className="btn-fantasma !py-3 !px-3 mouse:!py-1.5 mouse:!px-2.5 mr-1"
               onClick={verComoEsta}
               disabled={abrindoVisao}
               title={`Ver o sistema como ${u.nome} vê (só leitura)`}
@@ -399,7 +399,7 @@ function UsuarioLinha({
               <Eye size={14} /> <span className="hidden sm:inline">{abrindoVisao ? "Abrindo…" : "Ver como"}</span>
             </button>
           )}
-          <button className="btn-fantasma !py-1.5 !px-2.5" onClick={alternar} aria-expanded={aberto}>
+          <button className="btn-fantasma !py-3 !px-3 mouse:!py-1.5 mouse:!px-2.5" onClick={alternar} aria-expanded={aberto} aria-label={`Editar ${u.nome}`}>
             <Pencil size={14} /> {aberto ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         </td>
@@ -523,8 +523,8 @@ function NovoUsuario({
   }
 
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-tinta/40 p-4">
-      <form onSubmit={criar} className="card w-full max-w-lg p-6 sm:p-8">
+    <div className="janela-fundo">
+      <form onSubmit={criar} className="card m-auto w-full max-w-lg p-6 sm:p-8">
         <h2 className="text-xl">Novo usuário</h2>
         <p className="text-sm text-tinta-suave mt-1 mb-5">A pessoa entra com o e-mail e a senha inicial, sem confirmação por e-mail.</p>
         <div className="grid sm:grid-cols-2 gap-4">
@@ -630,8 +630,8 @@ function RedefinirSenha({
   }
 
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-tinta/40 p-4">
-      <form onSubmit={confirmar} className="card w-full max-w-lg p-6 sm:p-8">
+    <div className="janela-fundo">
+      <form onSubmit={confirmar} className="card m-auto w-full max-w-lg p-6 sm:p-8">
         <h2 className="text-xl">Redefinir senha</h2>
         <p className="text-sm text-tinta-suave mt-1 mb-5 break-words">
           {u.nome} · {u.email}

@@ -3,6 +3,8 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/Auth";
 import Aviso from "@/components/Aviso";
+import CampoSenha from "@/components/CampoSenha";
+import { DICA_ABRIR_NO_NAVEGADOR, dentroDeAplicativo, tirarDestino } from "@/lib/navegador";
 import { registrar } from "@/lib/auditoria";
 
 export default function Entrar() {
@@ -13,7 +15,7 @@ export default function Entrar() {
   const [ocupado, setOcupado] = useState(false);
   const [aviso, setAviso] = useState<string | null>(null);
 
-  if (!carregando && sessao) return <Navigate to="/estudantes" replace />;
+  if (!carregando && sessao && !ocupado) return <Navigate to={tirarDestino() ?? "/estudantes"} replace />;
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
@@ -23,7 +25,7 @@ export default function Entrar() {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password: senha });
       if (error) throw error;
       await registrar("acesso.login", undefined, { navegador: navigator.userAgent.slice(0, 120) });
-      navegar("/estudantes", { replace: true });
+      navegar(tirarDestino() ?? "/estudantes", { replace: true });
     } catch (err) {
       setAviso(traduzErro((err as Error).message));
     } finally {
@@ -82,18 +84,21 @@ export default function Entrar() {
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
           />
           <label className="rotulo">Senha</label>
-          <input
-            className="campo mb-6"
-            type="password"
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            autoComplete="current-password"
-          />
+          <CampoSenha className="mb-6" valor={senha} aoMudar={setSenha} autoComplete="current-password" />
           <button className="btn-primario w-full" disabled={ocupado}>
             {ocupado ? "Aguarde…" : "Entrar"}
           </button>
+          {dentroDeAplicativo && (
+            <p className="mt-4 rounded-2xl bg-marca-fundo px-4 py-3 text-xs leading-relaxed text-tinta-suave">
+              Você abriu o link dentro de um aplicativo de mensagens. Funciona normalmente; para não precisar entrar de novo na
+              próxima vez e poder imprimir, prefira o navegador: {DICA_ABRIR_NO_NAVEGADOR}
+            </p>
+          )}
           <p className="ajuda mt-4 text-center">
             Ainda não tem acesso ou esqueceu a senha? Fale com a Secretaria de Educação do seu município.
           </p>

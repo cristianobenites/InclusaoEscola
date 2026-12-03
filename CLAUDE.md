@@ -189,3 +189,26 @@ Pedido do usuário: botão "Ver como" em cada usuário do painel, só para admin
 - Teste sem login: `scripts/simula-salvamento.js` no Playwright (respostas com estado; `/rest/v1/__store` mostra o "servidor" e `/rest/v1/__outra_tela` simula outro aparelho salvando). Nada vai para o banco.
 - Como achar perdas na auditoria: comparar `detalhe->antes->dados` e `detalhe->depois->dados` de `respostas.update` (campo preenchido que some, ou valor que volta a um texto antigo).
 
+## Testes de uso no celular (2026-12-03)
+
+Bateria automática no Playwright, com dados fictícios e sem gravar no banco: rodar `scripts/simula-celular.js` (simulação com estado) e depois `scripts/testa-celular-layout.js` (varre 12 telas em 320, 360, 390 e 414 px: transbordo, alvos de toque menores que 32 px, letra de campo menor que 16 px, erros no console) e `scripts/testa-celular-uso.js` (15 fluxos: preencher cada tipo de campo, salvamento automático, recarregar a aba, sem conexão, cópia no aparelho, ajuda da pergunta, obrigatórios, seções, tabela, botão voltar, cadastro com teclado aberto, janelas em 320x480, Admin, Ver como, celular deitado, Modelos). Os roteiros desligam o aviso "sair sem salvar?" do navegador, que trava a automação. O print do Playwright desfaz o tamanho simulado por CDP: para evidência, usar `setViewportSize`.
+O que a bateria achou e foi corrigido:
+- Campos com letra de 14 px: no iPhone a tela dá zoom sozinha ao tocar para digitar. `.campo` agora é 16 px no celular (`text-base sm:text-sm`).
+- Janelas (aviso, confirmação, novo estudante, novo usuário, redefinir senha, colar do Guia) não rolavam: com o teclado aberto ou lista longa de obrigatórios, o botão ficava fora da tela. Classe `.janela-fundo` (rola) + `m-auto` no cartão.
+- "Entender a pergunta" saía 11 px para fora da tela em 320 px: no celular vira painel embaixo da tela; botão com 36 px.
+- Alvos de toque pequenos aumentados no celular: Limpar filtros, pílulas (Sim/Parcial/Não e escala), remover linha da tabela, editar e Ver como no Admin, Ditar resposta, Abrir/Continuar, Instruções.
+- "Concluir" do topo do documento deixou de ser o botão azul (era o mais chamativo da tela no celular); o azul fica no fim.
+- Entrada e Meu perfil: campo de senha com "Mostrar" (`CampoSenha.tsx`); e-mail sem maiúscula automática nem corretor.
+
+## Tablets, computadores e links do WhatsApp (2026-12-03)
+
+Na oficina as pessoas usam o celular e muitas abrem o link pelo WhatsApp. Bateria nova: `scripts/testa-telas-layout.js` (768x1024, 820x1180, 1024x768, 1180x820, 1280, 1440, 1920 e celular com letra de acessibilidade 130% e 150%) e `scripts/testa-whatsapp.js` (navegador interno do WhatsApp no Android, link sem estar conectado, link sem acesso, imprimir, carregamento). Todos rodam com `scripts/simula-celular.js` antes.
+- **Tamanho por tipo de tela, não por largura**: variante `mouse:` no `tailwind.config.js` (`@media (hover: hover) and (pointer: fine)`). Celular e tablet (toque) ficam com campos de 16 px e botões de 36 px ou mais; no computador com mouse volta ao tamanho de antes. O iPad também dá zoom em campo menor que 16 px.
+- **Cabeçalho no tablet em pé (768 px)**: o botão Sair ficava cortado; nome e papel da pessoa só aparecem a partir de 1024 px.
+- **Link recebido sem estar conectado**: antes, depois de entrar caía na lista e perdia o link. Agora `Protegida` guarda o endereço (`guardarDestino` em `src/lib/navegador.ts`, sessionStorage) e a Entrada volta para ele, mesmo se a página recarregar.
+- **Link que não abre** (documento apagado ou estudante que a pessoa não acompanha): antes abria um formulário vazio "Tudo salvo" e o que fosse digitado não ia a lugar nenhum. Agora `SemAcesso.tsx` explica e oferece "Abrir o estudante" e "Ver meus estudantes"; sem internet, "Tentar de novo".
+- **Dentro do WhatsApp** (`dentroDeAplicativo`: navegador interno do Android `; wv)`, FBAN, Instagram, WhatsApp): dica na Entrada para abrir no navegador; Imprimir explica que lá não imprime.
+- **index.html**: tela "Carregando…" na hora (antes: 5 s de tela branca em 3G lento, medido no site real), aviso de demora depois de 6 s, fonte do Google sem travar a abertura, prévia do link (og:title, og:description, `public/compartilhar.png` 1200x630), ícone da tela inicial (`public/icone-180.png`), `viewport-fit=cover`.
+- **Barras de baixo** (concluído, sem conexão, Modelos, ajuda, aviso rápido) respeitam a barra de gestos (`.embaixo-seguro`, `env(safe-area-inset-bottom)`).
+- **vercel.json**: `/assets/*` com cache de 1 ano (`immutable`); os nomes mudam a cada versão, então não há risco de ficar com versão velha. A segunda visita abre sem baixar o sistema de novo.
+

@@ -183,7 +183,7 @@ export default function Estudantes() {
           {filtrando && (
             <button
               type="button"
-              className="inline-flex items-center gap-1 text-marca hover:underline"
+              className="inline-flex items-center gap-1 py-2 -my-2 px-1 text-marca hover:underline"
               onClick={() => {
                 setBusca("");
                 setFiltros(new URLSearchParams(), { replace: true });
@@ -367,8 +367,8 @@ function NovoEstudante({
   }
 
   return (
-    <div className="fixed inset-0 z-40 grid place-items-center bg-tinta/40 p-4">
-      <form onSubmit={salvar} className="card w-full max-w-lg p-6 sm:p-8">
+    <div className="janela-fundo">
+      <form onSubmit={salvar} className="card m-auto w-full max-w-lg p-6 sm:p-8">
         <h2 className="text-xl">Novo estudante</h2>
         <p className="text-sm text-tinta-suave mt-1 mb-5">Só o necessário para começar. Nada de laudo aqui.</p>
         <label className="rotulo">Nome completo</label>

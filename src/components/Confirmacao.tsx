@@ -15,12 +15,12 @@ export default function Confirmacao({
 }) {
   return (
     <div
-      className="fixed inset-0 z-50 grid place-items-center bg-tinta/40 p-4"
+      className="janela-fundo"
       role="alertdialog"
       aria-modal="true"
       onClick={aoFechar ? (e) => e.target === e.currentTarget && aoFechar() : undefined}
     >
-      <div className="card max-w-sm w-full p-6">
+      <div className="card m-auto max-w-sm w-full p-6">
         <h3 className="text-lg font-medium mb-2">{titulo}</h3>
         <p className="text-sm text-tinta-suave whitespace-pre-line">{texto}</p>
         <div className="mt-5 flex flex-wrap justify-end gap-2">
