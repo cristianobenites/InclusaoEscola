@@ -3,6 +3,7 @@ import { Navigate, useNavigate } from "react-router-dom";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/Auth";
 import Aviso from "@/components/Aviso";
+import CampoSenha from "@/components/CampoSenha";
 import { registrar } from "@/lib/auditoria";
 
 export default function Entrar() {
@@ -82,15 +83,12 @@ export default function Entrar() {
             onChange={(e) => setEmail(e.target.value)}
             autoComplete="email"
             inputMode="email"
+            autoCapitalize="none"
+            autoCorrect="off"
+            spellCheck={false}
           />
           <label className="rotulo">Senha</label>
-          <input
-            className="campo mb-6"
-            type="password"
-            value={senha}
-            onChange={(e) => setSenha(e.target.value)}
-            autoComplete="current-password"
-          />
+          <CampoSenha className="mb-6" valor={senha} aoMudar={setSenha} autoComplete="current-password" />
           <button className="btn-primario w-full" disabled={ocupado}>
             {ocupado ? "Aguarde…" : "Entrar"}
           </button>

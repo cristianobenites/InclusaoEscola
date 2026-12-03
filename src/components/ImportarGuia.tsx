@@ -21,8 +21,8 @@ export default function ImportarGuia({ aoImportar, aoErro }: { aoImportar: (r: R
         <ClipboardPaste size={16} /> <span className="hidden sm:inline">Colar do Guia Prático</span>
       </button>
       {aberto && (
-        <div className="fixed inset-0 z-40 grid place-items-center bg-tinta/40 p-4">
-          <div className="card w-full max-w-2xl p-6 sm:p-8 max-h-[90vh] overflow-auto">
+        <div className="janela-fundo">
+          <div className="card m-auto w-full max-w-2xl p-6 sm:p-8">
             <h2 className="text-xl">Colar o texto do Guia Prático</h2>
             <p className="text-sm text-tinta-suave mt-1 mb-4">
               No guia "Estudo de Caso na Prática", clique em <b>Copiar texto</b> e cole aqui. As marcações entram nos

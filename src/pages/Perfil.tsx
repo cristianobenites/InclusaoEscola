@@ -1,4 +1,5 @@
 import { useEffect, useState, type FormEvent } from "react";
+import CampoSenha from "@/components/CampoSenha";
 import { useQuery } from "@tanstack/react-query";
 import { KeyRound, UserRound, Save } from "lucide-react";
 import { supabase } from "@/lib/supabase";
@@ -140,35 +141,17 @@ export default function Perfil() {
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div className="sm:col-span-2">
             <label className="rotulo">Senha atual</label>
-            <input
-              className="campo"
-              type="password"
-              value={senhaAtual}
-              onChange={(e) => setSenhaAtual(e.target.value)}
-              autoComplete="current-password"
-            />
+            <CampoSenha valor={senhaAtual} aoMudar={setSenhaAtual} autoComplete="current-password" />
             {perfil.trocar_senha && <p className="ajuda">No primeiro acesso, é a senha inicial que você recebeu.</p>}
           </div>
           <div>
             <label className="rotulo">Nova senha</label>
-            <input
-              className="campo"
-              type="password"
-              value={senhaNova}
-              onChange={(e) => setSenhaNova(e.target.value)}
-              autoComplete="new-password"
-            />
+            <CampoSenha valor={senhaNova} aoMudar={setSenhaNova} autoComplete="new-password" />
             <p className="ajuda">Pelo menos 8 caracteres.</p>
           </div>
           <div>
             <label className="rotulo">Confirmar nova senha</label>
-            <input
-              className="campo"
-              type="password"
-              value={senhaConfirma}
-              onChange={(e) => setSenhaConfirma(e.target.value)}
-              autoComplete="new-password"
-            />
+            <CampoSenha valor={senhaConfirma} aoMudar={setSenhaConfirma} autoComplete="new-password" />
           </div>
         </div>
         <div className="mt-5 flex justify-end">

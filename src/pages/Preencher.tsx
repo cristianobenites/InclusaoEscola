@@ -498,7 +498,9 @@ export default function Preencher() {
               <button className="btn-secundario" disabled={ocupado} onClick={() => salvar("rascunho")}>
                 <Save size={16} /> <span className="hidden sm:inline">Salvar rascunho</span>
               </button>
-              <button className="btn-primario" disabled={ocupado} onClick={() => setConfirmarConclusao(true)}>
+              {/* no topo, Concluir não é o botão azul: no celular ele era o mais chamativo da tela e foi
+                  tocado sem querer (relatos de 01 e 02/12). O azul fica no fim do documento. */}
+              <button className="btn-secundario" disabled={ocupado} onClick={() => setConfirmarConclusao(true)}>
                 <CheckCircle2 size={16} /> Concluir
               </button>
             </>
@@ -525,7 +527,7 @@ export default function Preencher() {
         <h1 className="text-2xl sm:text-3xl">{formulario.titulo}</h1>
         <p className="text-sm text-tinta-suave mt-2 max-w-3xl">{formulario.finalidade}</p>
         <details className="mt-3 text-sm">
-          <summary className="cursor-pointer font-medium text-marca">Instruções rápidas de preenchimento</summary>
+          <summary className="cursor-pointer py-1.5 font-medium text-marca">Instruções rápidas de preenchimento</summary>
           <ul className="mt-2 list-disc pl-5 text-tinta-suave space-y-1">
             {formulario.instrucoes.map((i) => (
               <li key={i}>{i}</li>

@@ -15,7 +15,9 @@
   .btn-primario { @apply btn bg-marca text-white hover:bg-marca-forte; }
   .btn-secundario { @apply btn bg-white border border-papel-borda text-tinta hover:bg-papel; }
   .btn-fantasma { @apply btn text-marca hover:bg-marca-fundo; }
-  .campo { @apply w-full rounded-2xl border border-papel-borda px-4 py-2.5 text-sm outline-none focus:border-marca focus:ring-2 focus:ring-marca/20 placeholder:text-tinta-fraca; }
+  .campo { @apply w-full rounded-2xl border border-papel-borda px-4 py-2.5 text-base sm:text-sm outline-none focus:border-marca focus:ring-2 focus:ring-marca/20 placeholder:text-tinta-fraca; }
+  /* Janela sobreposta: se o conteúdo for maior que a tela (celular, teclado aberto), a janela rola */
+  .janela-fundo { @apply fixed inset-0 z-50 flex overflow-y-auto overscroll-contain bg-tinta/40 p-4; }
   .rotulo { @apply block text-sm font-medium text-tinta mb-1.5; }
   .ajuda { @apply text-xs text-tinta-fraca mt-1; }
   .chip { @apply inline-flex items-center rounded-full px-2.5 py-0.5 text-xs font-medium; }

@@ -189,3 +189,14 @@ Pedido do usuário: botão "Ver como" em cada usuário do painel, só para admin
 - Teste sem login: `scripts/simula-salvamento.js` no Playwright (respostas com estado; `/rest/v1/__store` mostra o "servidor" e `/rest/v1/__outra_tela` simula outro aparelho salvando). Nada vai para o banco.
 - Como achar perdas na auditoria: comparar `detalhe->antes->dados` e `detalhe->depois->dados` de `respostas.update` (campo preenchido que some, ou valor que volta a um texto antigo).
 
+## Testes de uso no celular (2026-12-03)
+
+Bateria automática no Playwright, com dados fictícios e sem gravar no banco: rodar `scripts/simula-celular.js` (simulação com estado) e depois `scripts/testa-celular-layout.js` (varre 12 telas em 320, 360, 390 e 414 px: transbordo, alvos de toque menores que 32 px, letra de campo menor que 16 px, erros no console) e `scripts/testa-celular-uso.js` (15 fluxos: preencher cada tipo de campo, salvamento automático, recarregar a aba, sem conexão, cópia no aparelho, ajuda da pergunta, obrigatórios, seções, tabela, botão voltar, cadastro com teclado aberto, janelas em 320x480, Admin, Ver como, celular deitado, Modelos). Os roteiros desligam o aviso "sair sem salvar?" do navegador, que trava a automação. O print do Playwright desfaz o tamanho simulado por CDP: para evidência, usar `setViewportSize`.
+O que a bateria achou e foi corrigido:
+- Campos com letra de 14 px: no iPhone a tela dá zoom sozinha ao tocar para digitar. `.campo` agora é 16 px no celular (`text-base sm:text-sm`).
+- Janelas (aviso, confirmação, novo estudante, novo usuário, redefinir senha, colar do Guia) não rolavam: com o teclado aberto ou lista longa de obrigatórios, o botão ficava fora da tela. Classe `.janela-fundo` (rola) + `m-auto` no cartão.
+- "Entender a pergunta" saía 11 px para fora da tela em 320 px: no celular vira painel embaixo da tela; botão com 36 px.
+- Alvos de toque pequenos aumentados no celular: Limpar filtros, pílulas (Sim/Parcial/Não e escala), remover linha da tabela, editar e Ver como no Admin, Ditar resposta, Abrir/Continuar, Instruções.
+- "Concluir" do topo do documento deixou de ser o botão azul (era o mais chamativo da tela no celular); o azul fica no fim.
+- Entrada e Meu perfil: campo de senha com "Mostrar" (`CampoSenha.tsx`); e-mail sem maiúscula automática nem corretor.
+

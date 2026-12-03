@@ -125,7 +125,7 @@ export default function Ditado({ valor, aoMudar, disabled }: { valor: string; ao
           disabled={disabled}
           aria-pressed={ouvindo}
           className={clsx(
-            "inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition disabled:opacity-60",
+            "inline-flex items-center gap-1.5 rounded-full border px-3.5 py-2.5 sm:px-3 sm:py-1.5 text-xs font-medium transition disabled:opacity-60",
             ouvindo ? "border-rosa bg-rosa-suave text-rosa" : "border-papel-borda bg-white text-marca hover:bg-marca-fundo",
           )}
         >

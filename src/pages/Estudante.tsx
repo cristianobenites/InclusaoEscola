@@ -159,7 +159,7 @@ export default function Estudante() {
                         {resumoResposta(r)}
                       </div>
                     </div>
-                    <Link to={`/estudantes/${e.id}/preencher/${f.id}/${r.id}`} className="btn-secundario !py-1.5 text-xs">
+                    <Link to={`/estudantes/${e.id}/preencher/${f.id}/${r.id}`} className="btn-secundario !py-2 sm:!py-1.5 text-xs">
                       {verComo ? "Ver" : r.status === "concluido" ? "Abrir" : "Continuar"}
                     </Link>
                   </li>
