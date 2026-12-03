@@ -4,6 +4,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { ArrowLeft, Printer, Users, Sparkles, Blend, Check } from "lucide-react";
 import clsx from "clsx";
 import { supabase } from "@/lib/supabase";
+import { DICA_ABRIR_NO_NAVEGADOR, dentroDeAplicativo } from "@/lib/navegador";
 import { acharFormulario } from "@/formularios";
 import type { Resposta } from "@/lib/tipos";
 import { valorEmTexto, type Sintese } from "@/components/SinteseIA";
@@ -126,7 +127,7 @@ export default function Comparar() {
           <ArrowLeft size={16} /> {estudante.data?.estudantes_identidade?.nome ?? "Estudante"}
         </Link>
         <span className="chip bg-papel font-mono">{estudante.data?.codigo}</span>
-        <button className="btn-secundario ml-auto" onClick={() => { registrar("tela.imprimiu", "sinteses_ia:" + sinteseId); window.print(); }}>
+        <button className="btn-secundario ml-auto" onClick={() => { if (dentroDeAplicativo) { alert("A impressão não funciona dentro do WhatsApp. " + DICA_ABRIR_NO_NAVEGADOR); return; } registrar("tela.imprimiu", "sinteses_ia:" + sinteseId); window.print(); }}>
           <Printer size={16} /> Imprimir
         </button>
       </div>

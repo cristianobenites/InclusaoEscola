@@ -1,5 +1,6 @@
 import { Navigate, Route, Routes, useLocation } from "react-router-dom";
 import { useAuth } from "@/contexts/Auth";
+import { guardarDestino } from "@/lib/navegador";
 import Layout from "@/components/Layout";
 import Entrar from "@/pages/Entrar";
 import Estudantes from "@/pages/Estudantes";
@@ -19,12 +20,17 @@ function PreencherDocumento() {
 
 function Protegida({ children }: { children: JSX.Element }) {
   const { sessao, carregando } = useAuth();
+  const local = useLocation();
   if (carregando) {
     return (
       <div className="min-h-screen grid place-items-center text-tinta-fraca text-sm">Carregando…</div>
     );
   }
-  if (!sessao) return <Navigate to="/entrar" replace />;
+  if (!sessao) {
+    // link recebido (WhatsApp) sem estar conectado: depois de entrar, volta para ele
+    guardarDestino(local.pathname + local.search);
+    return <Navigate to="/entrar" replace />;
+  }
   return children;
 }
 

@@ -50,7 +50,7 @@ async (page) => {
     await page.route('**/rest/v1/respostas?*', (r) => (r.request().method() === 'PATCH' ? r.abort('internetdisconnected') : r.fallback()));
     await page.locator('textarea').nth(1).fill('Escrito sem internet.');
     await page.waitForTimeout(14000);
-    ok(await page.getByText('Sem conexão para salvar.').isVisible(), 'B3 sem conexão aparece a barra "Sem conexão para salvar"');
+    ok(await page.getByText('Sem conexão para salvar.').first().isVisible(), 'B3 sem conexão aparece a barra "Sem conexão para salvar"');
     await foto('sem-internet');
     await page.unroute('**/rest/v1/respostas?*');
     await page.evaluate(() => window.dispatchEvent(new Event('online')));
@@ -58,7 +58,7 @@ async (page) => {
     s = await servidor();
     const doc = s.store.find((x) => x.id === idNovo);
     ok(doc && Object.values(doc.dados).includes('Escrito sem internet.'), 'B3 com a conexão de volta, salvou sozinho');
-    ok(!(await page.getByText('Sem conexão para salvar.').isVisible()), 'B3 a barra some depois de salvar');
+    ok(!(await page.getByText('Sem conexão para salvar.').first().isVisible()), 'B3 a barra some depois de salvar');
   });
 
   await passo('B4 copia no aparelho', async () => {

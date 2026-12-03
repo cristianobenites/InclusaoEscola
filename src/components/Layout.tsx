@@ -61,8 +61,8 @@ export default function Layout() {
                 <span className="grid place-items-center w-8 h-8 rounded-full bg-marca-suave text-marca">
                   <UserRound size={16} />
                 </span>
-                <span className="text-right leading-tight hidden sm:block">
-                  <span className="block text-sm font-medium">{perfil.nome}</span>
+                <span className="text-right leading-tight hidden lg:block max-w-[14rem]">
+                  <span className="block truncate text-sm font-medium">{perfil.nome}</span>
                   <span className="block text-xs text-tinta-fraca">{NOME_PAPEL[perfil.papel]}</span>
                 </span>
               </NavLink>

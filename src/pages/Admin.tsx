@@ -390,7 +390,7 @@ function UsuarioLinha({
         <td className="px-4 py-3 text-right whitespace-nowrap">
           {superadmin && !eu && (
             <button
-              className="btn-fantasma !py-3 !px-3 sm:!py-1.5 sm:!px-2.5 mr-1"
+              className="btn-fantasma !py-3 !px-3 mouse:!py-1.5 mouse:!px-2.5 mr-1"
               onClick={verComoEsta}
               disabled={abrindoVisao}
               title={`Ver o sistema como ${u.nome} vê (só leitura)`}
@@ -399,7 +399,7 @@ function UsuarioLinha({
               <Eye size={14} /> <span className="hidden sm:inline">{abrindoVisao ? "Abrindo…" : "Ver como"}</span>
             </button>
           )}
-          <button className="btn-fantasma !py-3 !px-3 sm:!py-1.5 sm:!px-2.5" onClick={alternar} aria-expanded={aberto} aria-label={`Editar ${u.nome}`}>
+          <button className="btn-fantasma !py-3 !px-3 mouse:!py-1.5 mouse:!px-2.5" onClick={alternar} aria-expanded={aberto} aria-label={`Editar ${u.nome}`}>
             <Pencil size={14} /> {aberto ? <ChevronUp size={14} /> : <ChevronDown size={14} />}
           </button>
         </td>

@@ -10,6 +10,7 @@ import EquipeEstudante from "@/components/EquipeEstudante";
 import Aviso from "@/components/Aviso";
 import Toast from "@/components/Toast";
 import Confirmacao from "@/components/Confirmacao";
+import SemAcesso from "@/components/SemAcesso";
 import { registrar } from "@/lib/auditoria";
 import { useAuth } from "@/contexts/Auth";
 
@@ -73,7 +74,7 @@ export default function Estudante() {
   }, [estudante.data]);
 
   if (estudante.isLoading) return <p className="text-sm text-tinta-fraca">Carregando…</p>;
-  if (!estudante.data) return <p className="text-sm text-erro">Estudante não encontrado.</p>;
+  if (!estudante.data) return <SemAcesso oque="estudante" semInternet={/Failed to fetch|NetworkError|Load failed/i.test(String(estudante.error))} />;
   if (verComo && !verComo.estudantes.includes(estudante.data.id)) {
     return (
       <div className="card p-8 text-center">
@@ -159,7 +160,7 @@ export default function Estudante() {
                         {resumoResposta(r)}
                       </div>
                     </div>
-                    <Link to={`/estudantes/${e.id}/preencher/${f.id}/${r.id}`} className="btn-secundario !py-2 sm:!py-1.5 text-xs">
+                    <Link to={`/estudantes/${e.id}/preencher/${f.id}/${r.id}`} className="btn-secundario !py-2.5 mouse:!py-1.5 text-xs">
                       {verComo ? "Ver" : r.status === "concluido" ? "Abrir" : "Continuar"}
                     </Link>
                   </li>

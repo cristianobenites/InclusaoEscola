@@ -10,6 +10,8 @@ import type { Resposta } from "@/lib/tipos";
 import FormularioGuiado, { preenchida } from "@/components/FormularioGuiado";
 import Aviso from "@/components/Aviso";
 import Confirmacao from "@/components/Confirmacao";
+import SemAcesso from "@/components/SemAcesso";
+import { DICA_ABRIR_NO_NAVEGADOR, dentroDeAplicativo } from "@/lib/navegador";
 import Toast from "@/components/Toast";
 import { registrar } from "@/lib/auditoria";
 import PainelFeedback from "@/components/PainelFeedback";
@@ -464,6 +466,9 @@ export default function Preencher() {
 
   if (!formulario) return <p className="text-sm text-erro">Formulário não encontrado.</p>;
   if (respostaId && existente.isLoading) return <p className="text-sm text-tinta-fraca">Carregando…</p>;
+  // link de documento que não abre: não mostra formulário vazio (salvar ali não iria a lugar nenhum)
+  if (respostaId && (existente.isError || !existente.data))
+    return <SemAcesso oque="documento" semInternet={/Failed to fetch|NetworkError|Load failed/i.test(String(existente.error))} voltarPara={`/estudantes/${estudanteId}`} />;
 
   return (
     <div>
@@ -476,6 +481,7 @@ export default function Preencher() {
           <button
             className="btn-secundario"
             onClick={() => {
+              if (dentroDeAplicativo) return setAviso(`A impressão não funciona dentro do WhatsApp.\n\n${DICA_ABRIR_NO_NAVEGADOR} Depois, abra o documento e toque em Imprimir.`);
               registrar("tela.imprimiu", `respostas:${idAtual ?? "nova"}`, { formulario: formulario.id, estudante: estudanteId });
               window.print();
             }}
@@ -660,7 +666,7 @@ export default function Preencher() {
       {/* Documento concluído: a barra fica sempre à vista embaixo, para quem rolou até os campos
           travados saber por que não dá para digitar e onde reabrir (relato de 02/12) */}
       {concluido && !verComo && (
-        <div className="no-print sticky bottom-3 z-20 mt-6">
+        <div className="no-print sticky bottom-0 z-20 mt-6 embaixo-seguro">
           <div className="mx-auto max-w-2xl flex flex-wrap items-center gap-3 rounded-3xl border border-verde/50 bg-white px-4 py-3 shadow-card">
             <Lock size={18} className="text-verde shrink-0" />
             <p className="flex-1 min-w-[12rem] text-sm leading-snug">
@@ -701,7 +707,7 @@ export default function Preencher() {
         />
       )}
       {falhaAuto && sujo && !concluido && (
-        <div className="no-print fixed inset-x-0 bottom-0 z-30 px-3 pb-3 pointer-events-none">
+        <div className="no-print fixed inset-x-0 bottom-0 z-30 px-3 embaixo-seguro pointer-events-none">
           <div role="status" className="pointer-events-auto mx-auto max-w-2xl flex items-center gap-3 rounded-3xl border border-sol bg-sol-fundo px-4 py-3 shadow-card">
             <CloudOff size={18} className="text-sol shrink-0" />
             <p className="flex-1 text-sm leading-snug">

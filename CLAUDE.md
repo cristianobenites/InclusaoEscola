@@ -200,3 +200,15 @@ O que a bateria achou e foi corrigido:
 - "Concluir" do topo do documento deixou de ser o botão azul (era o mais chamativo da tela no celular); o azul fica no fim.
 - Entrada e Meu perfil: campo de senha com "Mostrar" (`CampoSenha.tsx`); e-mail sem maiúscula automática nem corretor.
 
+## Tablets, computadores e links do WhatsApp (2026-12-03)
+
+Na oficina as pessoas usam o celular e muitas abrem o link pelo WhatsApp. Bateria nova: `scripts/testa-telas-layout.js` (768x1024, 820x1180, 1024x768, 1180x820, 1280, 1440, 1920 e celular com letra de acessibilidade 130% e 150%) e `scripts/testa-whatsapp.js` (navegador interno do WhatsApp no Android, link sem estar conectado, link sem acesso, imprimir, carregamento). Todos rodam com `scripts/simula-celular.js` antes.
+- **Tamanho por tipo de tela, não por largura**: variante `mouse:` no `tailwind.config.js` (`@media (hover: hover) and (pointer: fine)`). Celular e tablet (toque) ficam com campos de 16 px e botões de 36 px ou mais; no computador com mouse volta ao tamanho de antes. O iPad também dá zoom em campo menor que 16 px.
+- **Cabeçalho no tablet em pé (768 px)**: o botão Sair ficava cortado; nome e papel da pessoa só aparecem a partir de 1024 px.
+- **Link recebido sem estar conectado**: antes, depois de entrar caía na lista e perdia o link. Agora `Protegida` guarda o endereço (`guardarDestino` em `src/lib/navegador.ts`, sessionStorage) e a Entrada volta para ele, mesmo se a página recarregar.
+- **Link que não abre** (documento apagado ou estudante que a pessoa não acompanha): antes abria um formulário vazio "Tudo salvo" e o que fosse digitado não ia a lugar nenhum. Agora `SemAcesso.tsx` explica e oferece "Abrir o estudante" e "Ver meus estudantes"; sem internet, "Tentar de novo".
+- **Dentro do WhatsApp** (`dentroDeAplicativo`: navegador interno do Android `; wv)`, FBAN, Instagram, WhatsApp): dica na Entrada para abrir no navegador; Imprimir explica que lá não imprime.
+- **index.html**: tela "Carregando…" na hora (antes: 5 s de tela branca em 3G lento, medido no site real), aviso de demora depois de 6 s, fonte do Google sem travar a abertura, prévia do link (og:title, og:description, `public/compartilhar.png` 1200x630), ícone da tela inicial (`public/icone-180.png`), `viewport-fit=cover`.
+- **Barras de baixo** (concluído, sem conexão, Modelos, ajuda, aviso rápido) respeitam a barra de gestos (`.embaixo-seguro`, `env(safe-area-inset-bottom)`).
+- **vercel.json**: `/assets/*` com cache de 1 ano (`immutable`); os nomes mudam a cada versão, então não há risco de ficar com versão velha. A segunda visita abre sem baixar o sistema de novo.
+

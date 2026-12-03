@@ -352,7 +352,7 @@ function Campo({
                         <input key={c.id} type={c.tipo === "data" ? "date" : "text"} className="campo !py-1.5 text-sm" placeholder={c.rotulo} value={l[c.id] ?? ""} onChange={(e) => mudarCelula(i, c.id, e.target.value)} disabled={bloqueada} aria-label={c.rotulo} />
                       ),
                     )}
-                    <button type="button" className="btn-fantasma !p-2.5 sm:!px-1.5 sm:!py-1 text-tinta-fraca hover:text-erro justify-self-end" title="Remover linha" aria-label="Remover linha" disabled={bloqueada} onClick={() => aoMudar(linhas.filter((_, j) => j !== i))}>
+                    <button type="button" className="btn-fantasma !p-2.5 mouse:!px-1.5 mouse:!py-1 text-tinta-fraca hover:text-erro justify-self-end" title="Remover linha" aria-label="Remover linha" disabled={bloqueada} onClick={() => aoMudar(linhas.filter((_, j) => j !== i))}>
                       <Trash2 size={16} />
                     </button>
                   </div>
@@ -400,13 +400,13 @@ function AjudaPergunta({ pergunta: p, formularioId }: { pergunta: Pergunta; form
       <button
         type="button"
         onClick={() => setAberta(!aberta)}
-        className={clsx("inline-flex items-center justify-center gap-1 rounded-full min-w-9 min-h-9 px-2 sm:min-w-0 sm:min-h-0 sm:py-0.5 text-xs font-medium transition", aberta ? "bg-marca text-white" : "text-marca hover:bg-marca-fundo")}
+        className={clsx("inline-flex items-center justify-center gap-1 rounded-full min-w-9 min-h-9 px-2 mouse:min-w-0 mouse:min-h-0 mouse:py-0.5 text-xs font-medium transition", aberta ? "bg-marca text-white" : "text-marca hover:bg-marca-fundo")}
         title="Entender a pergunta"
       >
         <HelpCircle size={14} /> <span className="hidden sm:inline">Entender a pergunta</span>
       </button>
       {aberta && (
-        <div className="fixed inset-x-3 bottom-3 z-50 max-h-[75vh] overflow-y-auto sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:mt-1 sm:w-[420px] sm:max-h-none sm:overflow-visible rounded-2xl border border-papel-borda bg-white p-4 shadow-card text-left">
+        <div className="fixed inset-x-3 bottom-[max(0.75rem,env(safe-area-inset-bottom))] z-50 max-h-[75vh] overflow-y-auto sm:absolute sm:inset-x-auto sm:bottom-auto sm:right-0 sm:mt-1 sm:w-[420px] sm:max-h-none sm:overflow-visible rounded-2xl border border-papel-borda bg-white p-4 shadow-card text-left">
           <div className="flex items-start gap-2">
             <div className="flex-1 text-sm">
               <div className="font-medium">{p.rotulo}</div>
@@ -459,7 +459,7 @@ function Pilula({
       aria-pressed={ativa}
       className={clsx(
         "rounded-full border font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-70",
-        pequena ? "px-3 py-2 sm:px-2.5 sm:py-1 text-xs" : "px-3.5 py-2 sm:py-1.5 text-sm",
+        pequena ? "px-3 py-2 mouse:px-2.5 mouse:py-1 text-xs" : "px-3.5 py-2 mouse:py-1.5 text-sm",
         ativa ? "border-marca bg-marca text-white" : "border-papel-borda bg-white text-tinta-suave hover:border-marca hover:text-marca",
       )}
     >

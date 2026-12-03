@@ -19,5 +19,9 @@ export default {
       boxShadow: { card: "0 1px 2px rgba(35,58,85,.05), 0 6px 20px rgba(35,58,85,.06)" },
     },
   },
-  plugins: [],
+  plugins: [
+    // "mouse:" = só em telas com mouse (computador). Celular e tablet são de toque: botões maiores e
+    // campos com 16 px (o iPhone e o iPad dão zoom sozinho em campo com letra menor).
+    ({ addVariant }) => addVariant("mouse", "@media (hover: hover) and (pointer: fine)"),
+  ],
 };

@@ -70,7 +70,7 @@ export default function Formularios() {
         <FormularioGuiado formulario={f} valores={{}} aoMudar={() => {}} somenteLeitura equipe />
       </div>
 
-      <div className="no-print fixed inset-x-0 bottom-0 z-30 px-3 pb-3 pointer-events-none">
+      <div className="no-print fixed inset-x-0 bottom-0 z-30 px-3 embaixo-seguro pointer-events-none">
         <div
           role="status"
           className={clsx(
