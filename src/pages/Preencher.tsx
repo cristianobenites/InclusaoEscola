@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams } from "react-router-dom";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
-import { ArrowLeft, Save, CheckCircle2, Printer, Sparkles, LockOpen, History, CloudOff } from "lucide-react";
+import { ArrowLeft, Save, CheckCircle2, Printer, Sparkles, LockOpen, Lock, History, CloudOff } from "lucide-react";
 import { supabase } from "@/lib/supabase";
 import { useAuth } from "@/contexts/Auth";
 import { acharFormulario } from "@/formularios";
@@ -9,6 +9,7 @@ import type { Respostas } from "@/formularios/tipos";
 import type { Resposta } from "@/lib/tipos";
 import FormularioGuiado, { preenchida } from "@/components/FormularioGuiado";
 import Aviso from "@/components/Aviso";
+import Confirmacao from "@/components/Confirmacao";
 import Toast from "@/components/Toast";
 import { registrar } from "@/lib/auditoria";
 import PainelFeedback from "@/components/PainelFeedback";
@@ -17,6 +18,9 @@ import { preencherEstudoDeCaso, preencherDocumentoUnificado } from "@/lib/preenc
 import type { Sintese } from "@/components/SinteseIA";
 import { apagarCopia, chaveCopia, gravarCopia, lerCopia, mesmoConteudo } from "@/lib/rascunhoLocal";
 import PreparaEstudo, { CaixaSugestao, LIMITE_OUTRA_SUGESTAO, aplicar, pendentes, type SugestaoEstudo } from "@/components/PreparaEstudo";
+
+// Documentos que têm um só por estudante (o plano de aula pode ter vários)
+const UM_POR_ESTUDANTE = new Set(["ficha-observacao", "ficha-observacao-infantil", "entrevista-familia", "estudo-de-caso", "documento-unificado"]);
 
 export default function Preencher() {
   const { id: estudanteId, formularioId, respostaId } = useParams();
@@ -34,6 +38,11 @@ export default function Preencher() {
   const idRef = useRef<string | undefined>(respostaId);
   const valoresRef = useRef<Respostas>({});
   const salvandoRef = useRef(false);
+  // Versão do servidor que esta tela conhece (atualizado_em) e o conteúdo dela. Ao salvar, se o
+  // servidor tiver uma versão mais nova (outra tela, outro aparelho), junta campo a campo em vez de
+  // gravar por cima: o que foi mudado nesta tela entra, o resto fica como está no servidor.
+  const versaoRef = useRef<string | null>(null);
+  const baseRef = useRef<Respostas>({});
   const [salvoEm, setSalvoEm] = useState<Date | null>(null);
   const [falhaAuto, setFalhaAuto] = useState(false);
   const [confirmarConclusao, setConfirmarConclusao] = useState(false);
@@ -173,6 +182,10 @@ export default function Preencher() {
     staleTime: Infinity,
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
+    // Mas toda vez que o documento é ABERTO, lê do servidor: guardar a leitura antiga fazia a tela
+    // reabrir com uma versão velha e o salvamento automático apagava o que foi escrito depois (03/12).
+    refetchOnMount: "always",
+    gcTime: 0,
     queryFn: async () => {
       const { data, error } = await supabase.from("respostas").select("*").eq("id", respostaId!).single();
       if (error) throw error;
@@ -204,6 +217,8 @@ export default function Preencher() {
     carregadoRef.current = r.id;
     const doServidor = (r.dados as Respostas) ?? {};
     idRef.current = r.id;
+    versaoRef.current = r.atualizado_em;
+    baseRef.current = doServidor;
     setIdAtual(r.id);
     // Cópia deste aparelho mais nova que o salvo no servidor: o texto não chegou a ser salvo
     const copia = r.status === "rascunho" ? lerCopia(chaveCopia(estudanteId!, formularioId!, r.id)) : null;
@@ -216,6 +231,36 @@ export default function Preencher() {
       apagarCopia(chaveCopia(estudanteId!, formularioId!, r.id));
     }
   }, [existente.data, estudanteId, formularioId]);
+
+  // "Novo" documento quando já existe um rascunho dele (botão antigo, voltar do navegador, link
+  // guardado): abre o rascunho em vez de começar outro em branco. Em 02/12 uma professora refez a
+  // Ficha do zero assim e ficaram dois rascunhos do mesmo estudante.
+  const local = useLocation();
+  const avisoAbertura = (local.state as { aviso?: string } | null)?.aviso;
+  useEffect(() => {
+    if (respostaId || verComo || !UM_POR_ESTUDANTE.has(formularioId!)) return;
+    let vivo = true;
+    void supabase
+      .from("respostas")
+      .select("id")
+      .eq("estudante_id", estudanteId!)
+      .eq("formulario_id", formularioId!)
+      .eq("status", "rascunho")
+      .order("atualizado_em", { ascending: false })
+      .limit(1)
+      .then(({ data }) => {
+        if (!vivo || !data?.[0] || idRef.current) return; // já salvou um novo nesta tela
+        if (Object.keys(valoresRef.current).length || lerCopia(chaveCopia(estudanteId!, formularioId!, null))) return;
+        navegar(`/estudantes/${estudanteId}/preencher/${formularioId}/${data[0].id}`, {
+          replace: true,
+          state: { aviso: "Este documento já tinha um rascunho. Abrimos o rascunho para você continuar de onde parou." },
+        });
+      });
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [respostaId, formularioId, estudanteId]);
 
   // Documento novo: recupera o que foi escrito neste aparelho e não chegou a ser salvo
   useEffect(() => {
@@ -251,6 +296,45 @@ export default function Preencher() {
     !verComo &&
     (existente.data?.respondido_por === perfil?.id || ["superadmin", "gestao", "direcao", "coordenacao", "professor_aee"].includes(perfil?.papel ?? ""));
 
+  /**
+   * Grava só se o servidor ainda estiver na versão que esta tela conhece. Se outra tela ou outro
+   * aparelho salvou antes, junta: campos mudados aqui entram, os outros ficam como estão no servidor.
+   */
+  async function gravarSemAtropelar(id: string, linha: Record<string, unknown>, enviados: Respostas) {
+    const tentar = async (versao: string | null, dados: Respostas) => {
+      let q = supabase.from("respostas").update({ ...linha, dados }).eq("id", id);
+      if (versao) q = q.eq("atualizado_em", versao);
+      const { data, error } = await q.select("atualizado_em");
+      if (error) throw error;
+      return data?.[0]?.atualizado_em as string | undefined;
+    };
+    const nova = await tentar(versaoRef.current, enviados);
+    if (nova) {
+      versaoRef.current = nova;
+      baseRef.current = enviados;
+      return { dados: enviados, juntou: false };
+    }
+    const { data: atual, error } = await supabase.from("respostas").select("status, dados, atualizado_em").eq("id", id).single();
+    if (error) throw error;
+    if (atual.status === "concluido" && linha.status !== "concluido") {
+      // concluído em outro lugar: a tela passa a mostrar o documento concluído e para de salvar sozinha
+      qc.setQueryData(["resposta", respostaId], (r: Resposta | undefined) => (r ? { ...r, status: "concluido", dados: atual.dados, atualizado_em: atual.atualizado_em } : r));
+      throw new Error("Este documento foi concluído em outra tela ou aparelho e ficou fechado para edição. Se precisar mudar algo, toque em Reabrir para edição.");
+    }
+    const juntos: Respostas = { ...((atual.dados as Respostas) ?? {}) };
+    const chaves = new Set([...Object.keys(enviados), ...Object.keys(baseRef.current)]);
+    for (const k of chaves) {
+      if (iguais(enviados[k], baseRef.current[k])) continue; // não foi mexido nesta tela
+      if (enviados[k] === undefined) delete juntos[k];
+      else juntos[k] = enviados[k];
+    }
+    const segunda = await tentar(atual.atualizado_em, juntos);
+    if (!segunda) throw new Error("O documento está sendo alterado em outro lugar agora. Tente de novo em instantes.");
+    versaoRef.current = segunda;
+    baseRef.current = juntos;
+    return { dados: juntos, juntou: true };
+  }
+
   async function salvar(status: "rascunho" | "concluido", automatico = false) {
     if (salvandoRef.current) return false;
     if (status === "concluido") {
@@ -276,14 +360,26 @@ export default function Preencher() {
       };
       const anterior = idRef.current;
       let id = anterior;
+      let gravados = enviados;
       if (anterior) {
-        const { error } = await supabase.from("respostas").update(linha).eq("id", anterior);
-        if (error) throw error;
+        const r = await gravarSemAtropelar(anterior, linha, enviados);
+        gravados = r.dados;
+        if (r.juntou) {
+          // traz para a tela o que veio da outra versão, sem perder o que foi digitado enquanto salvava
+          setValores((atual) => {
+            const juntos = { ...gravados };
+            for (const k of Object.keys(atual)) if (!iguais(atual[k], enviados[k])) juntos[k] = atual[k];
+            return juntos;
+          });
+          setToast("Este documento tinha sido salvo em outra tela. Juntamos as duas versões.");
+        }
       } else {
         const { data, error } = await supabase.from("respostas").insert(linha).select("id, atualizado_em, respondido_por, status, dados").single();
         if (error) throw error;
         id = data.id;
         idRef.current = data.id;
+        versaoRef.current = data.atualizado_em;
+        baseRef.current = enviados;
         setIdAtual(data.id);
         // o endereço passa a ter o id: se a página recarregar, o documento abre com o que foi salvo
         window.history.replaceState(window.history.state, "", `/estudantes/${estudanteId}/preencher/${formulario!.id}/${data.id}`);
@@ -305,8 +401,10 @@ export default function Preencher() {
       } else if (!automatico) setToast("Rascunho salvo");
       return true;
     } catch (err) {
-      if (automatico) setFalhaAuto(true);
-      else setAviso("Não foi possível salvar: " + (err as Error).message + "\n\nO que você escreveu continua guardado neste aparelho. Confira a internet e tente de novo.");
+      const msg = (err as Error).message;
+      if (msg.startsWith("Este documento foi concluído em outra tela")) setAviso(msg);
+      else if (automatico) setFalhaAuto(true);
+      else setAviso("Não foi possível salvar: " + msg + "\n\nO que você escreveu continua guardado neste aparelho. Confira a internet e tente de novo.");
       return false;
     } finally {
       salvandoRef.current = false;
@@ -353,9 +451,10 @@ export default function Preencher() {
     if (!id) return;
     setConfirmarReabrir(false);
     setOcupado(true);
-    const { error } = await supabase.from("respostas").update({ status: "rascunho" }).eq("id", id);
+    const { data, error } = await supabase.from("respostas").update({ status: "rascunho" }).eq("id", id).select("atualizado_em");
     setOcupado(false);
     if (error) return setAviso("Não foi possível reabrir: " + error.message);
+    if (data?.[0]?.atualizado_em) versaoRef.current = data[0].atualizado_em;
     registrar("documento.reabriu", `respostas:${id}`, { formulario: formulario!.id, estudante: estudanteId });
     qc.setQueryData(["resposta", respostaId], (r: Resposta | undefined) => (r ? { ...r, status: "rascunho" } : r));
     qc.invalidateQueries({ queryKey: ["respostas", estudanteId] });
@@ -444,6 +543,12 @@ export default function Preencher() {
               </button>
             )}
           </div>
+        )}
+        {avisoAbertura && !concluido && (
+          <p className="no-print mt-4 flex items-start gap-2 rounded-2xl border border-marca/30 bg-marca-suave/60 px-4 py-3 text-sm">
+            <History size={18} className="text-marca shrink-0 mt-0.5" />
+            {avisoAbertura}
+          </p>
         )}
         {recuperado && !concluido && (
           <div className="no-print mt-4 flex flex-wrap items-center gap-3 rounded-2xl border border-sol/50 bg-sol-fundo/60 px-4 py-3">
@@ -550,6 +655,26 @@ export default function Preencher() {
           </button>
         </div>
       )}
+      {/* Documento concluído: a barra fica sempre à vista embaixo, para quem rolou até os campos
+          travados saber por que não dá para digitar e onde reabrir (relato de 02/12) */}
+      {concluido && !verComo && (
+        <div className="no-print sticky bottom-3 z-20 mt-6">
+          <div className="mx-auto max-w-2xl flex flex-wrap items-center gap-3 rounded-3xl border border-verde/50 bg-white px-4 py-3 shadow-card">
+            <Lock size={18} className="text-verde shrink-0" />
+            <p className="flex-1 min-w-[12rem] text-sm leading-snug">
+              <span className="font-medium">Documento concluído, fechado para edição.</span>{" "}
+              {podeReabrir
+                ? "Para corrigir alguma coisa, toque em Reabrir para edição."
+                : "Para corrigir alguma coisa, peça a quem preencheu, à coordenação ou ao AEE para reabrir."}
+            </p>
+            {podeReabrir && (
+              <button type="button" className="btn-primario !py-2 text-sm" disabled={ocupado} onClick={() => setConfirmarReabrir(true)}>
+                <LockOpen size={15} /> Reabrir para edição
+              </button>
+            )}
+          </div>
+        </div>
+      )}
       {confirmarConclusao && (
         <Confirmacao
           titulo="Concluir o documento?"
@@ -589,30 +714,9 @@ export default function Preencher() {
   );
 }
 
-function Confirmacao({
-  titulo, texto, confirmar, voltar, aoConfirmar, aoVoltar,
-}: {
-  titulo: string;
-  texto: string;
-  confirmar: string;
-  voltar: string;
-  aoConfirmar: () => void;
-  aoVoltar: () => void;
-}) {
-  return (
-    <div className="fixed inset-0 z-50 grid place-items-center bg-tinta/40 p-4" role="alertdialog" aria-modal="true">
-      <div className="card max-w-sm w-full p-6">
-        <h3 className="text-lg font-medium mb-2">{titulo}</h3>
-        <p className="text-sm text-tinta-suave whitespace-pre-line">{texto}</p>
-        <div className="mt-5 flex flex-wrap justify-end gap-2">
-          <button className="btn-secundario" onClick={aoVoltar} autoFocus>
-            {voltar}
-          </button>
-          <button className="btn-primario" onClick={aoConfirmar}>
-            {confirmar}
-          </button>
-        </div>
-      </div>
-    </div>
-  );
+/** Compara dois valores de resposta (texto, lista, tabela) pelo conteúdo. */
+function iguais(a: unknown, b: unknown) {
+  const vazio = (v: unknown) => v === undefined || v === null || v === "" || (Array.isArray(v) && v.length === 0);
+  if (vazio(a) && vazio(b)) return true;
+  return JSON.stringify(a) === JSON.stringify(b);
 }

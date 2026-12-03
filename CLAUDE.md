@@ -115,8 +115,8 @@ Documento "Considerações plataforma.docx" (Desktop). O que mudou:
 ## Anti-pausa do banco (2026-11-13)
 
 - O projeto pausou de novo em 13/11 (6 dias sem requisições). Sintoma: DNS do `*.supabase.co` falha (getaddrinfo) e a Management API devolve status `INACTIVE`. Religar só no painel, logado como cristiano.terrazul@gmail.com ("Restore project"); API e MCP dão 403 para a conta do CLI.
-- Proteção PREPARADA, AINDA NÃO COMMITADA (o modo automático barrou o commit e a tarefa agendada; falta o usuário autorizar): `api/ping.js` (consulta leve com a chave anon) + `crons` em `vercel.json` (todo dia às 09:00 UTC), arquivos alterados só na pasta local. Depois de commitado, só roda em deploy de produção (merge na main). O `rewrites` exclui `api/`.
-- `python scripts/mantem-banco-acordado.py` faz o mesmo ping manualmente e registra em `logs/ping-banco.log` (ignorado pelo git). Tarefa agendada no Windows não foi criada (o modo automático barra).
+- Proteção NO AR desde 02/12 (PR #14): `api/ping.js` (consulta leve com a chave anon) + `crons` em `vercel.json` (todo dia às 09:00 UTC, 06:00 de Brasília). O `rewrites` exclui `api/`. Conferir em Vercel → Settings → Cron Jobs.
+- `python scripts/mantem-banco-acordado.py` faz o mesmo ping manualmente e registra em `logs/ping-banco.log` (ignorado pelo git).
 - Definitivo: plano Pro do Supabase (não pausa).
 
 ## Insights para a reunião do Estudo de Caso e ditado por voz (2026-11-18)
@@ -178,4 +178,14 @@ Pedido do usuário: botão "Ver como" em cada usuário do painel, só para admin
 - **Tela**: `src/lib/verComo.ts` guarda a visão na aba (`sessionStorage`, fechar a aba encerra) e o cliente do Supabase (`src/lib/supabase.ts`, `global.fetch`) RECUSA toda gravação no modo (tabelas, funções que alteram, funções de IA); só passam leituras e as RPCs de leitura listadas em `RPC_DE_LEITURA`. `Auth.tsx` expõe `perfil` (o da pessoa vista), `perfilReal`, `verComo`, `entrarVerComo`, `sairVerComo`; só vale para superadmin.
 - No modo: faixa amarela "Vendo como Fulana · papel · N estudantes visíveis · Só leitura" com "Voltar ao meu acesso"; lista e filtros só com o que ela enxerga; estudante fora do alcance mostra "Fulana não enxerga este estudante"; documentos abrem só leitura (sem salvar, concluir, reabrir, sugestões); a Administração e o "Meu perfil" não abrem; sem botões de criar.
 - Teste sem login de administrador: `scripts/simula-lista-escolas.js` (superadmin e usuários fictícios; registra em `__escritasSimuladas()` qualquer gravação que chegue à rede: deu zero).
+
+## Salvamento por cima e "concluí sem querer" (2026-12-03)
+
+Áudio da Silvia (02/12, 19h43): uma professora concluiu a Ficha sem querer e não achou como voltar. A varredura da auditoria achou também um erro meu do PR #11.
+- **Erro do PR #11 (corrigido)**: a resposta era guardada na memória da tela (`staleTime: Infinity`) e o salvamento não atualizava essa cópia. Quem saía do documento e voltava em menos de 5 minutos via a versão da primeira abertura, e o salvamento automático gravava por cima. Caso real: Ficha da Anete (EST-653352) caiu de 15 para 7 campos às 19h47 de 02/12. Agora o documento é relido do servidor toda vez que abre (`refetchOnMount: "always"`, `gcTime: 0`).
+- **Salvamento sem atropelar** (`gravarSemAtropelar` em `Preencher.tsx`): o update só grava se `atualizado_em` ainda for o que a tela conhece. Se outra tela ou aparelho salvou antes, junta campo a campo (o que mudou nesta tela entra, o resto fica como está no servidor) e avisa "Juntamos as duas versões". Documento concluído em outro lugar não é regravado como rascunho.
+- **Documento concluído**: barra fixa embaixo ("Documento concluído, fechado para edição" + "Reabrir para edição"); quem não pode reabrir lê a quem pedir. Na página do estudante o botão da linha virou "Abrir", e o "+" de um documento que já tem versão concluída abre a janela "Este documento já está concluído" (Abrir o concluído / Começar um novo). `Confirmacao` virou componente (`src/components/Confirmacao.tsx`).
+- **"Novo" com rascunho existente** (Ficha, Ficha da creche, Entrevista, Estudo de Caso, Documento Unificado): abre o rascunho com a faixa "Este documento já tinha um rascunho". Plano de aula continua podendo ter vários. `App.tsx` dá `key={pathname}` ao Preencher para cada documento começar limpo.
+- Teste sem login: `scripts/simula-salvamento.js` no Playwright (respostas com estado; `/rest/v1/__store` mostra o "servidor" e `/rest/v1/__outra_tela` simula outro aparelho salvando). Nada vai para o banco.
+- Como achar perdas na auditoria: comparar `detalhe->antes->dados` e `detalhe->depois->dados` de `respostas.update` (campo preenchido que some, ou valor que volta a um texto antigo).
 
