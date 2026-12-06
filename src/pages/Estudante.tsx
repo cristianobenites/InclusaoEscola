@@ -11,6 +11,7 @@ import Aviso from "@/components/Aviso";
 import Toast from "@/components/Toast";
 import Confirmacao from "@/components/Confirmacao";
 import SemAcesso from "@/components/SemAcesso";
+import CorrigirCadastro from "@/components/CorrigirCadastro";
 import { registrar } from "@/lib/auditoria";
 import { useAuth } from "@/contexts/Auth";
 
@@ -41,6 +42,7 @@ export default function Estudante() {
   const navegar = useNavigate();
   // "Novo" num documento que já está concluído: na maioria das vezes a pessoa quer corrigir o
   // concluído (relato de 02/12), então a janela aponta para ele antes de abrir um em branco.
+  const [corrigindo, setCorrigindo] = useState(false);
   const [novoComConcluido, setNovoComConcluido] = useState<{ formId: string; titulo: string; concluidoId: string } | null>(null);
 
   const estudante = useQuery({
@@ -99,12 +101,28 @@ export default function Estudante() {
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm text-tinta-suave">
             <span className="chip bg-papel font-mono">{e.codigo}</span>
             {e.turmas?.nome && <span>{e.turmas.nome}</span>}
+            {!e.turmas?.nome && e.ano_turma && <span>{e.ano_turma}</span>}
             {e.estudantes_identidade?.data_nascimento && (
               <span>· nascimento {formatarData(e.estudantes_identidade.data_nascimento)}</span>
             )}
+            {e.estudantes_identidade?.responsavel_nome && <span>· responsável {e.estudantes_identidade.responsavel_nome}</span>}
           </div>
         </div>
+        {!verComo && (
+          <button type="button" className="btn-secundario !py-2 text-sm" onClick={() => setCorrigindo(true)}>
+            <PencilLine size={15} /> Corrigir cadastro
+          </button>
+        )}
       </div>
+      {corrigindo && e.estudantes_identidade && (
+        <CorrigirCadastro
+          estudanteId={e.id}
+          atual={e.estudantes_identidade}
+          aoFechar={() => setCorrigindo(false)}
+          aoErro={setAviso}
+          aoOk={setToast}
+        />
+      )}
 
       <EquipeEstudante estudanteId={e.id} aoErro={setAviso} aoOk={setToast} somenteLeitura={!!verComo} />
 
