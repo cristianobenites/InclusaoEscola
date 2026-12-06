@@ -40,6 +40,12 @@ export default function Preencher() {
   const idRef = useRef<string | undefined>(respostaId);
   const valoresRef = useRef<Respostas>({});
   const salvandoRef = useRef(false);
+  const digitouRef = useRef(false);
+  // Entrevista com a Família: o nome do responsável já digitado no cadastro do estudante vem para o
+  // cabeçalho (caso de 06/12: a professora digitou o nome da mãe no cadastro, a Entrevista pedia de
+  // novo em branco e ela achou que o sistema tinha apagado).
+  const trouxeCadastroRef = useRef(false);
+  const [veioDoCadastro, setVeioDoCadastro] = useState(false);
   // Versão do servidor que esta tela conhece (atualizado_em) e o conteúdo dela. Ao salvar, se o
   // servidor tiver uma versão mais nova (outra tela, outro aparelho), junta campo a campo em vez de
   // gravar por cima: o que foi mudado nesta tela entra, o resto fica como está no servidor.
@@ -198,8 +204,8 @@ export default function Preencher() {
   const estudante = useQuery({
     queryKey: ["estudante-cab", estudanteId],
     queryFn: async () =>
-      (await supabase.from("estudantes").select("codigo, estudantes_identidade(nome)").eq("id", estudanteId!).single())
-        .data as { codigo: string; estudantes_identidade: { nome: string } | null } | null,
+      (await supabase.from("estudantes").select("codigo, estudantes_identidade(nome, responsavel_nome)").eq("id", estudanteId!).single())
+        .data as { codigo: string; estudantes_identidade: { nome: string; responsavel_nome: string | null } | null } | null,
   });
 
   const formulario = useMemo(
@@ -234,6 +240,20 @@ export default function Preencher() {
     }
   }, [existente.data, estudanteId, formularioId]);
 
+  useEffect(() => {
+    if (trouxeCadastroRef.current || formularioId !== "entrevista-familia" || verComo) return;
+    const responsavel = estudante.data?.estudantes_identidade?.responsavel_nome?.trim();
+    if (!responsavel) return;
+    if (respostaId && carregadoRef.current !== existente.data?.id) return; // espera o documento carregar
+    if (existente.data?.status === "concluido") return;
+    trouxeCadastroRef.current = true;
+    if (preenchida(valoresRef.current.familiar)) return;
+    // não marca como "não salvo": só abrir não cria rascunho; o nome entra na primeira gravação
+    setValores((v) => (preenchida(v.familiar) ? v : { ...v, familiar: responsavel }));
+    setVeioDoCadastro(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [estudante.data, existente.data, respostaId, formularioId, verComo]);
+
   // "Novo" documento quando já existe um rascunho dele (botão antigo, voltar do navegador, link
   // guardado): abre o rascunho em vez de começar outro em branco. Em 02/12 uma professora refez a
   // Ficha do zero assim e ficaram dois rascunhos do mesmo estudante.
@@ -252,7 +272,7 @@ export default function Preencher() {
       .limit(1)
       .then(({ data }) => {
         if (!vivo || !data?.[0] || idRef.current) return; // já salvou um novo nesta tela
-        if (Object.keys(valoresRef.current).length || lerCopia(chaveCopia(estudanteId!, formularioId!, null))) return;
+        if (digitouRef.current || lerCopia(chaveCopia(estudanteId!, formularioId!, null))) return;
         navegar(`/estudantes/${estudanteId}/preencher/${formularioId}/${data[0].id}`, {
           replace: true,
           state: { aviso: "Este documento já tinha um rascunho. Abrimos o rascunho para você continuar de onde parou." },
@@ -552,6 +572,12 @@ export default function Preencher() {
             )}
           </div>
         )}
+        {veioDoCadastro && !concluido && (
+          <p className="no-print mt-4 flex items-start gap-2 rounded-2xl border border-marca/30 bg-marca-suave/60 px-4 py-3 text-sm">
+            <History size={18} className="text-marca shrink-0 mt-0.5" />
+            O nome do responsável foi trazido do cadastro do estudante. Confira no início da entrevista e corrija se precisar.
+          </p>
+        )}
         {avisoAbertura && !concluido && (
           <p className="no-print mt-4 flex items-start gap-2 rounded-2xl border border-marca/30 bg-marca-suave/60 px-4 py-3 text-sm">
             <History size={18} className="text-marca shrink-0 mt-0.5" />
@@ -643,6 +669,7 @@ export default function Preencher() {
           ) : null
         }
         aoMudar={(k, v) => {
+          digitouRef.current = true;
           setValores((atual) => ({ ...atual, [k]: v }));
           setSujo(true);
         }}

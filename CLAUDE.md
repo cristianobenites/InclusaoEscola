@@ -212,3 +212,11 @@ Na oficina as pessoas usam o celular e muitas abrem o link pelo WhatsApp. Bateri
 - **Barras de baixo** (concluído, sem conexão, Modelos, ajuda, aviso rápido) respeitam a barra de gestos (`.embaixo-seguro`, `env(safe-area-inset-bottom)`).
 - **vercel.json**: `/assets/*` com cache de 1 ano (`immutable`); os nomes mudam a cada versão, então não há risco de ficar com versão velha. A segunda visita abre sem baixar o sistema de novo.
 
+## Cadastro do estudante na Entrevista (2026-12-06)
+
+Áudio de uma professora (via Silvia, 06/12): passando para o sistema a Entrevista que a mãe respondeu em casa, "colocava o cabeçalho, o nome da mãe, salvava e voltava, e tinha apagado". Na auditoria NADA foi apagado no servidor (Entrevista da Ana Célia, EST-4B5F1A, completa com cabeçalho desde 10h50; ela cadastrou o estudante às 10h06 com nascimento e responsável). Causa provável: o nome da mãe digitado no cadastro não aparecia em lugar nenhum e a Entrevista pedia de novo em branco.
+- **Entrevista com a Família** traz o `responsavel_nome` do cadastro para `familiar` quando o campo está vazio (novo ou rascunho), com a faixa "O nome do responsável foi trazido do cadastro do estudante". Não marca como não salvo (só abrir não cria rascunho); o nome entra na primeira gravação.
+- **Página do estudante** mostra o responsável (e a turma digitada) e o botão **Corrigir cadastro** (`CorrigirCadastro.tsx`: nome, nascimento, responsável; update em `estudantes_identidade`, regra `identidade_gerir`; auditado como "Alterou identificação do estudante").
+- O redirecionamento "novo → rascunho existente" agora só desiste se a pessoa DIGITOU (`digitouRef`), não se o sistema preencheu algo.
+- Armadilha de teste local: um processo Python antigo pode ocupar `127.0.0.1:8090` enquanto o Vite escuta em `::1:8090`; "localhost" alterna entre os dois. Usar `http://[::1]:8090` nos roteiros.
+
