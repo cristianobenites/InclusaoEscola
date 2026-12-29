@@ -1,0 +1,26 @@
+# Mantém o banco do Supabase acordado (plano gratuito pausa com pouca atividade em 7 dias).
+# A cada 3 horas chama a rota /api/ping do site, que faz consultas reais e grava uma batida no banco.
+# Se o banco não responder, esta execução falha e o GitHub manda e-mail ao dono do repositório.
+name: Manter o banco acordado
+
+on:
+  schedule:
+    - cron: "17 */3 * * *"
+  workflow_dispatch:
+
+jobs:
+  bater:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Chamar a rota de batida
+        run: |
+          for tentativa in 1 2 3; do
+            resposta=$(curl -s -m 60 -w "\n%{http_code}" "https://inclusao-escola.vercel.app/api/ping?origem=github")
+            codigo=$(echo "$resposta" | tail -n1)
+            echo "tentativa $tentativa: $resposta"
+            if [ "$codigo" = "200" ]; then exit 0; fi
+            sleep 30
+          done
+          echo "::error::O banco não respondeu. Se estiver pausado, religar em https://supabase.com/dashboard/project/cmuynbifmywajjtbktpw"
+          exit 1
