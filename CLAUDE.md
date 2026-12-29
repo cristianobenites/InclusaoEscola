@@ -115,8 +115,11 @@ Documento "Considerações plataforma.docx" (Desktop). O que mudou:
 ## Anti-pausa do banco (2026-11-13)
 
 - O projeto pausou de novo em 13/11 (6 dias sem requisições). Sintoma: DNS do `*.supabase.co` falha (getaddrinfo) e a Management API devolve status `INACTIVE`. Religar só no painel, logado como cristiano.terrazul@gmail.com ("Restore project"); API e MCP dão 403 para a conta do CLI.
-- Proteção NO AR desde 02/12 (PR #14): `api/ping.js` (consulta leve com a chave anon) + `crons` em `vercel.json` (todo dia às 09:00 UTC, 06:00 de Brasília). O `rewrites` exclui `api/`. Conferir em Vercel → Settings → Cron Jobs.
-- `python scripts/mantem-banco-acordado.py` faz o mesmo ping manualmente e registra em `logs/ping-banco.log` (ignorado pelo git).
+- **Pausou de novo em ~29/12** (último uso 22/12, recesso escolar) MESMO com a proteção de 02/12: ela fazia 1 leitura por dia sem login, que a RLS devolvia vazia. A documentação do Supabase diz que o critério é "atividade de banco insuficiente em 7 dias" e que "algumas consultas por dia" costumam bastar. Religado em 29/12 pelo painel (ele logado como terrazul; o MCP e o token do CLI dão "sem permissão").
+- **Rotina nova (29/12)**: migração 0016 cria `batimentos` (RLS sem políticas: ninguém lê) e a função `manter_acordado(p_origem)` (security definer, chamável sem login de propósito: não devolve dados, grava no máximo 1 linha a cada 10 min, guarda 30 dias e faz contagens reais em formularios, estudantes e respostas). `api/ping.js` chama essa função. Quem bate: GitHub Actions `.github/workflows/manter-banco.yml` a cada 3 horas (`?origem=github`; se falhar, o GitHub manda e-mail ao dono do repositório) + o cron diário da Vercel. Conferir as batidas: `python scripts/migra.py --sql "select origem, count(*), max(quando) from batimentos group by 1"`.
+- ARMADILHA: o GitHub desliga agendamentos de repositório público depois de 60 dias sem nenhum commit; se ficar 2 meses sem mudança, reativar em Actions → "Manter o banco acordado" → Enable.
+- O Supabase avisa por e-mail (cristiano.terrazul@gmail.com) cerca de uma semana antes de pausar.
+- `python scripts/mantem-banco-acordado.py` faz um ping manual e registra em `logs/ping-banco.log` (ignorado pelo git).
 - Definitivo: plano Pro do Supabase (não pausa).
 
 ## Insights para a reunião do Estudo de Caso e ditado por voz (2026-11-18)
